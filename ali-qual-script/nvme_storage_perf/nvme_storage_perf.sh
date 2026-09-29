@@ -59,7 +59,10 @@ IOSTAT_WIPE_INTERVAL="${IOSTAT_WIPE_INTERVAL:-10}"
 TEMP_INTERVAL_FORMAL="${TEMP_INTERVAL_FORMAL:-30}"
 TEMP_INTERVAL_WIPE="${TEMP_INTERVAL_WIPE:-60}"
 DEV_MODEL_FILTER="${DEV_MODEL_FILTER:-P7A40}"
-TARGET_DEVS_OVERRIDE="${TARGET_DEVS:-}"   # env: space-separated block dev names
+# default: the 12-disk Ali qual layout (nvme0n1..nvme11n1, sda is the OS
+# disk); env TARGET_DEVS overrides the list (auto-detection by model only
+# applies when this default is edited away)
+TARGET_DEVS_OVERRIDE="${TARGET_DEVS:-nvme0n1 nvme1n1 nvme2n1 nvme3n1 nvme4n1 nvme5n1 nvme6n1 nvme7n1 nvme8n1 nvme9n1 nvme10n1 nvme11n1}"
 SINGLE_DEV="${SINGLE_DEV:-}"              # empty = first detected disk
 RUN_PRE_CHECK="yes"
 RUN_POST_CHECK="yes"
