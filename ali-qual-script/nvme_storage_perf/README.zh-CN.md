@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文（当前）
 
-版本 3.0（2026-09-07）。阿里测试用例"受测 OS 下 SSD 基础性能"端到端自动化，面向 NVMe 直连服务器。
+版本 3.1（2026-09-29）。阿里测试用例"受测 OS 下 SSD 基础性能"端到端自动化，面向 NVMe 直连服务器。
 
 ## 套件做什么
 
@@ -10,7 +10,8 @@
 Phase 0  预检        依赖（缺失时从发行版远端源安装 openpyxl/sysstat）、
                      按型号自动识别目标 NVMe 盘、留证：fio 版本、
                      NUMA 节点、dmidecode、PCIe 链路状态、每盘 FW、
-                     盘清单 CSV、盘->BDF->NUMA 节点映射
+                     盘清单 CSV、盘->BDF->NUMA 节点映射、功耗模式
+                     （仅留证）、spec 数值
 Phase 1  前检查      每盘 SMART 标准1 → OS 日志全套清除
                      （dmesg + messages/secure + journalctl 截断 +
                      重启 rsyslog/journald）→ SEL 备份 + 清除
@@ -18,19 +19,23 @@ Phase 2  多盘联合    按用例顺序 SR -> RR -> SW -> RW，每场景：
                         稳态擦写，所有盘同时
                           SR/SW：1M 顺序写，loops=2 × 3 轮 = 6 遍
                           RR/RW：4K 随机写，每盘 numjobs=4，QD64，8 小时
-                        正式轮 jobs=1 与 jobs=4 各 10 分钟
+                        spec 轮（规格书条件，喂报告 sheet1/2/3；取代原
+                        jobs=1 轮，不加轮次）：
+                          SR/SW：128K 顺序，numjobs=1， QD=256
+                          RR/RW：4K 随机，numjobs=32，QD=128
+                        用例轮 jobs=4、QD64、10 分钟（不变；喂数一致性表）
                      fio 每盘一个 job 段 -> JSON 内每盘独立 bw/iops/lat
-                     iostat 每盘时序：正式轮 1s，擦写期 10s
+                     iostat 每盘时序：正式/spec 轮 1s，擦写期 10s
                      温度采样：ipmitool elist + 每盘 nvme smart-log，
                      间隔 30/60 秒
-Phase 3  单盘        首块识别到的盘，同样的分场景擦写结构
+Phase 3  单盘        首块识别到的盘，同样的分场景结构
 Phase 4  后检查      SMART 标准2、OS/SEL 日志收集
 Phase 5  报告        perf_report.py parse -> csv/；build -> report/*.xlsx
                      （openpyxl 从零复刻客户 8 sheet 模板，另加一页
                      数据说明）
 ```
 
-时长（12 盘 P7A40，mode=all）：约 40 小时。跳过擦写（`SKIP_WIPES=yes`）约 3 小时。
+时长（12 盘 P7A40，mode=all）：约 40 小时。跳过擦写（`SKIP_WIPES=yes`）约 2.5 小时。
 
 ## 文件清单
 
@@ -80,6 +85,12 @@ SKIP_WIPES=yes bash nvme_storage_perf.sh -m all           # 只跑正式轮
 | `WIPE_RAND_RUNTIME` | `28800` | 4K 随机擦写时长（秒） |
 | `SETTLE_SECS` | `10` | 轮次间停顿 |
 | `TEMP_INTERVAL_FORMAL` / `TEMP_INTERVAL_WIPE` | `30` / `60` | 温度采样间隔（秒） |
+| `SPEC_COND` | `yes` | `no` = 退回 jobs=1/4 双轮旧结构 |
+| `SPEC_SEQ_BS` / `SPEC_SEQ_JOBS` / `SPEC_SEQ_QD` | `128k` / `1` / `256` | 顺序 spec 轮条件 |
+| `SPEC_RAND_BS` / `SPEC_RAND_JOBS` / `SPEC_RAND_QD` | `4k` / `32` / `128` | 随机 spec 轮条件 |
+| `SPEC_RUNTIME` | 同 `RUNTIME` | spec 轮时长（秒） |
+| `SPEC_SR_MBPS` / `SPEC_SW_MBPS` / `SPEC_RR_KIOPS` / `SPEC_RW_KIOPS` | `14200` / `9500` / `3300` / `570` | 规格书 spec 值，写入 `inventory/spec_values.txt` 与报告 |
+| `SPEC_LAT_*_US` | `7/6/49/6` | QD1 延时 spec，仅信息性 |
 
 ## 输出目录
 
@@ -95,8 +106,9 @@ NVME_ALI_QUAL_<ts>/
   perf_data/              *.fio job 文件 + 每轮/每次擦写的 fio JSON
   monitor/                <tag>_iostat.log
   temp/                   <tag>_elist.log、<tag>_nvme_temp.log
-  csv/                    formal_results、consistency_<scen>、crosscheck、
-                          uniformity、temp_*（可随时重新生成）
+  csv/                    formal_results、spec_results、spec_check、
+                          consistency_<scen>、crosscheck、uniformity、
+                          temp_*（可随时重新生成）
   report/                 SSD性能测试结果_<ts>.xlsx
 ```
 
@@ -104,15 +116,20 @@ NVME_ALI_QUAL_<ts>/
 
 - 工作表复刻客户模板：单盘表、多盘每盘表、每盘平均值表、4 张一致性
   表、温度表，另加"数据说明"页记录数据链路。
-- SPEC 列留空。填入后占比与 PASS/FAIL 单元格是活公式——
-  PASS = 占比 >= 85%。
+- 单盘/多盘表由规格书条件 spec 轮喂数：每盘两行，第一行=顺序条件
+  （128K jobs=1 QD=256，带宽+延时），第二行=随机条件（4K jobs=32
+  QD=128，IOPS+延时）。SPEC 列按 PBlaze7 7A40 3.84TB 规格书预填
+  （14200 / 9500 MB/s、3300 / 570 KIOPS；延时 spec 为 QD1 值，仅
+  信息性）。PASS = 占比 >= 85%，活公式。
+- 多盘表为全盘并发轮，逐盘占比可能受主机 CPU/PCIe 瓶颈压制——
+  spec 达标以单盘表为准；`csv/spec_check.csv` 对每盘自动复判。
 - 一致性：jobs=4 轮的 iostat 1s 序列，去头 110s 去尾 50s
   （615 采样 -> 455 点），在带 = 均值 95%~105%。每盘判定阈值
   4KRR >= 80%、4KRW >= 70%、1M SR/SW >= 90%；另查低于均值 50% 的点。
   采样不足裁剪时（短跑）判定行写 `N/A(未裁剪)`。iostat 首份输出
   （开机以来均值）永远丢弃。
-- `csv/crosscheck.csv`：每轮 fio 汇总 vs iostat 窗口均值，偏差 >5% 打标。
-  `csv/uniformity.csv`：盘间 95-105% 均匀性。
+- `csv/crosscheck.csv`：每轮（正式+spec）fio 汇总 vs iostat 窗口均值，
+  偏差 >5% 打标。`csv/uniformity.csv`：盘间 95-105% 均匀性。
 
 ## 报告格式规格
 

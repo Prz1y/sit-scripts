@@ -1,9 +1,9 @@
 #!/bin/bash
 # ============================================================================
 # nvme_storage_perf.sh - Ali qualification: SSD basic performance under OS
-# Version : 3.0
+# Version : 3.1
 # Author  : SIT-Kit / Prz1y
-# Updated : 2026-09-07
+# Updated : 2026-09-29
 # ----------------------------------------------------------------------------
 # Implements the Ali test case "OS SSD basic performance" end to end:
 #   1. pre-check    : SMART std-1 collect, OS log full clear, SEL save+clear
@@ -11,9 +11,16 @@
 #        steady-state wipe (all target disks simultaneously):
 #          SR/SW : 1M sequential write, loops=2 x 3 rounds = 6 full passes
 #          RR/RW : 4K random write, numjobs=4, QD64, 8 h time_based
-#        formal runs: jobs=1 and jobs=4, QD64, 10 min, libaio, direct
+#        spec round  (REPLACES the old jobs=1 round; feeds sheet1/2/3):
+#          PBlaze7 7A40 3.84TB datasheet conditions (X4 v1.0):
+#            SR/SW : 128K sequential, numjobs=1,  iodepth=256
+#            RR/RW : 4K random,      numjobs=32, iodepth=128
+#          same steady state as the use-case rounds (the use-case
+#          preconditioning supersedes the datasheet 2-pass precondition)
+#        formal round jobs=4, QD64, 10 min (unchanged; feeds the
+#          consistency sheets per the original test case)
 #      one fio job section per disk -> per-disk bw/iops/latency in JSON
-#      iostat per-disk series: 1 s during formal runs, 10 s during wipes
+#      iostat per-disk series: 1 s during formal/spec runs, 10 s during wipes
 #      temperature sampling: ipmitool sdr elist + per-disk nvme smart-log
 #   3. post-check   : SMART std-2, OS/SEL log collect
 #   4. report       : perf_report.py parse -> build (xlsx via openpyxl)
@@ -58,6 +65,29 @@ RUN_PRE_CHECK="yes"
 RUN_POST_CHECK="yes"
 SETTLE_SECS="${SETTLE_SECS:-10}"
 SKIP_WIPES="${SKIP_WIPES:-no}"       # yes = mark wipes done, run formal only
+
+# ---- datasheet-condition spec round (PBlaze7 7A40 3.84TB, spec X4 v1.0) ---
+# Sequential 128K jobs=1/QD=256 and random 4K jobs=32/QD=128 are the vendor
+# datasheet measurement conditions (tables 5/7). The spec round takes the
+# slot of the old jobs=1 round (no extra rounds are added); the jobs=4
+# use-case round keeps feeding the consistency sheets unchanged.
+SPEC_COND="${SPEC_COND:-yes}"        # no = legacy jobs=1/4 round pair
+SPEC_SEQ_BS="${SPEC_SEQ_BS:-128k}"
+SPEC_SEQ_JOBS="${SPEC_SEQ_JOBS:-1}"
+SPEC_SEQ_QD="${SPEC_SEQ_QD:-256}"
+SPEC_RAND_BS="${SPEC_RAND_BS:-4k}"
+SPEC_RAND_JOBS="${SPEC_RAND_JOBS:-32}"
+SPEC_RAND_QD="${SPEC_RAND_QD:-128}"
+SPEC_RUNTIME="${SPEC_RUNTIME:-}"     # empty = same as RUNTIME
+# spec values (datasheet, 3.84TB column, PCIe 5.0 tier) -> report spec cells
+SPEC_SR_MBPS="${SPEC_SR_MBPS:-14200}"
+SPEC_SW_MBPS="${SPEC_SW_MBPS:-9500}"
+SPEC_RR_KIOPS="${SPEC_RR_KIOPS:-3300}"
+SPEC_RW_KIOPS="${SPEC_RW_KIOPS:-570}"
+SPEC_LAT_SR_US="${SPEC_LAT_SR_US:-7}"    # QD1 latency, informational only
+SPEC_LAT_SW_US="${SPEC_LAT_SW_US:-6}"
+SPEC_LAT_RR_US="${SPEC_LAT_RR_US:-49}"
+SPEC_LAT_RW_US="${SPEC_LAT_RW_US:-6}"
 
 usage() {
     cat <<EOF
@@ -224,7 +254,27 @@ inventory_collect() {
 
     nvme list > "$INV_DIR/nvme_list.txt" 2>/dev/null || true
     lspci -Dnn | grep -i nvme > "$INV_DIR/pcie_link.txt" || true
+    # power management state per disk: datasheet conditions assume the 25W
+    # vendor power mode; recorded as evidence only, never modified here
     local d addr node
+    : > "$INV_DIR/power_mode.txt"
+    for d in "${TARGET_DEVS[@]}"; do
+        echo "== $d ==" >> "$INV_DIR/power_mode.txt"
+        nvme get-feature "/dev/$d" -f 0x2 -H >> "$INV_DIR/power_mode.txt" 2>&1 || true
+    done
+    log_info "power management feature (evidence only) -> $INV_DIR/power_mode.txt"
+    # datasheet spec values the report compares against (env-overridable)
+    {
+        echo "# datasheet spec: PBlaze7 7A40 3.84TB (product spec X4 v1.0, PCIe 5.0)"
+        echo "SR_MBPS=$SPEC_SR_MBPS"
+        echo "SW_MBPS=$SPEC_SW_MBPS"
+        echo "RR_KIOPS=$SPEC_RR_KIOPS"
+        echo "RW_KIOPS=$SPEC_RW_KIOPS"
+        echo "LAT_SR_US=$SPEC_LAT_SR_US"
+        echo "LAT_SW_US=$SPEC_LAT_SW_US"
+        echo "LAT_RR_US=$SPEC_LAT_RR_US"
+        echo "LAT_RW_US=$SPEC_LAT_RW_US"
+    } > "$INV_DIR/spec_values.txt"
     : > "$INV_DIR/numa_map.txt"
     for d in "${TARGET_DEVS[@]}"; do
         addr=$(cat "/sys/block/$d/device/address" 2>/dev/null || true)
@@ -419,6 +469,44 @@ formal_step() { # formal_step <phase> <scen> <jobs> <dev...>
     sleep "$SETTLE_SECS"
 }
 
+build_spec_jobfile() { # <out> <scen> <dev...>  datasheet conditions
+    local out=$1 scen=$2; shift 2
+    local rw bs jobs qd
+    rw=$(scen_rw "$scen")
+    case "$scen" in
+        SR|SW) bs=$SPEC_SEQ_BS;  jobs=$SPEC_SEQ_JOBS;  qd=$SPEC_SEQ_QD ;;
+        RR|RW) bs=$SPEC_RAND_BS; jobs=$SPEC_RAND_JOBS; qd=$SPEC_RAND_QD ;;
+    esac
+    {
+        echo "[global]"
+        echo "ioengine=libaio"; echo "direct=1"; echo "thread=1"
+        echo "group_reporting=1"; echo "time_based=1"; echo "runtime=${SPEC_RUNTIME:-$RUNTIME}"
+        echo "size=100%"; echo "rw=$rw"; echo "bs=$bs"
+        echo "iodepth=$qd"; echo "numjobs=$jobs"
+        case "$rw" in rand*) echo "norandommap=1"; echo "randrepeat=0";; esac
+        for d in "$@"; do printf '\n[%s]\nnew_group=1\nfilename=/dev/%s\n' "$d" "$d"; done
+    } > "$out"
+}
+
+spec_step() { # spec_step <phase> <scen> <dev...>  datasheet-condition round
+    local phase=$1 scen=$2; shift 2
+    local step="${phase}_${scen}_spec"
+    is_done "$step" && { log_info "skip done step: $step"; return; }
+    local jf="$PERF_DIR/spec_${phase}_${scen}.fio"
+    local js="$PERF_DIR/spec_${phase}_${scen}.json"
+    build_spec_jobfile "$jf" "$scen" "$@"
+    start_mon "$step" "$IOSTAT_FORMAL_INTERVAL" "$TEMP_INTERVAL_FORMAL" "$@"
+    if ! fio "$jf" --output-format=json --output="$js" > "${js%.json}.stdout" 2>&1; then
+        stop_mon
+        die "fio FAILED ($step); see ${js%.json}.stdout"
+    fi
+    stop_mon
+    verify_json_jobs "$js" "$step"
+    step_done "$step"
+    incremental_parse
+    sleep "$SETTLE_SECS"
+}
+
 run_fio_job_verify() { # verify json has one job entry per device
     local js=$1 label=$2 want=$3
     want=$(python3 -c "import sys;print(len(sys.argv)-3)" "$@" 2>/dev/null || echo 0)
@@ -486,9 +574,15 @@ run_suite() { # run_suite <phase> <dev...>
     for scen in SR RR SW RW; do
         log_info "================ $phase scenario $scen ================"
         wipe_step "$phase" "$scen" "$@"
-        for jobs in "${JOB_LIST[@]}"; do
-            formal_step "$phase" "$scen" "$jobs" "$@"
-        done
+        if [[ "$SPEC_COND" != "no" ]]; then
+            # spec round replaces the legacy jobs=1 round (same round count)
+            spec_step "$phase" "$scen" "$@"
+            formal_step "$phase" "$scen" 4 "$@"
+        else
+            for jobs in "${JOB_LIST[@]}"; do
+                formal_step "$phase" "$scen" "$jobs" "$@"
+            done
+        fi
     done
 }
 
