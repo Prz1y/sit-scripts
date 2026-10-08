@@ -1,9 +1,9 @@
 #!/bin/bash
 # ============================================================================
 # nvme_storage_perf.sh - Ali qualification: SSD basic performance under OS
-# Version : 3.1
+# Version : 3.2
 # Author  : SIT-Kit / Prz1y
-# Updated : 2026-09-29
+# Updated : 2026-10-08
 # ----------------------------------------------------------------------------
 # Implements the Ali test case "OS SSD basic performance" end to end:
 #   1. pre-check    : SMART std-1 collect, OS log full clear, SEL save+clear
@@ -17,6 +17,10 @@
 #            RR/RW : 4K random,      numjobs=32, iodepth=128
 #          same steady state as the use-case rounds (the use-case
 #          preconditioning supersedes the datasheet 2-pass precondition)
+#        latency round RR/RW only (feeds the sheet1/2 random-latency
+#          cells): 4K random, numjobs=1, iodepth=1 (Q1T1, matches the
+#          datasheet QD1 latency tier); the 4K IOPS spec round above is
+#          NOT affected by this round
 #        formal round jobs=4, QD64, 10 min (unchanged; feeds the
 #          consistency sheets per the original test case)
 #      one fio job section per disk -> per-disk bw/iops/latency in JSON
@@ -91,6 +95,14 @@ SPEC_LAT_SR_US="${SPEC_LAT_SR_US:-7}"    # QD1 latency, informational only
 SPEC_LAT_SW_US="${SPEC_LAT_SW_US:-6}"
 SPEC_LAT_RR_US="${SPEC_LAT_RR_US:-49}"
 SPEC_LAT_RW_US="${SPEC_LAT_RW_US:-6}"
+# ---- dedicated Q1T1 latency round (4K random, jobs=1/QD=1, RR/RW only) ----
+# The sheet1/2 random-scenario latency cells are measured under Q1T1 so they
+# match the datasheet QD1 latency tier; the 4K IOPS spec round is unchanged.
+SPEC_LAT_Q1T1="${SPEC_LAT_Q1T1:-yes}"    # no = report spec-round latency (legacy)
+SPEC_LAT_BS="${SPEC_LAT_BS:-4k}"
+SPEC_LAT_JOBS="${SPEC_LAT_JOBS:-1}"
+SPEC_LAT_QD="${SPEC_LAT_QD:-1}"
+LAT_RUNTIME="${LAT_RUNTIME:-}"            # empty = SPEC_RUNTIME, then RUNTIME
 
 usage() {
     cat <<EOF
@@ -510,6 +522,41 @@ spec_step() { # spec_step <phase> <scen> <dev...>  datasheet-condition round
     sleep "$SETTLE_SECS"
 }
 
+build_lat_jobfile() { # <out> <scen> <dev...>  4K Q1T1 latency round (RR/RW)
+    local out=$1 scen=$2; shift 2
+    local rw
+    rw=$(scen_rw "$scen")
+    {
+        echo "[global]"
+        echo "ioengine=libaio"; echo "direct=1"; echo "thread=1"
+        echo "group_reporting=1"; echo "time_based=1"
+        echo "runtime=${LAT_RUNTIME:-${SPEC_RUNTIME:-$RUNTIME}}"
+        echo "size=100%"; echo "rw=$rw"; echo "bs=$SPEC_LAT_BS"
+        echo "iodepth=$SPEC_LAT_QD"; echo "numjobs=$SPEC_LAT_JOBS"
+        case "$rw" in rand*) echo "norandommap=1"; echo "randrepeat=0";; esac
+        for d in "$@"; do printf '\n[%s]\nnew_group=1\nfilename=/dev/%s\n' "$d" "$d"; done
+    } > "$out"
+}
+
+lat_step() { # lat_step <phase> <scen> <dev...>  Q1T1 latency round (RR/RW)
+    local phase=$1 scen=$2; shift 2
+    local step="${phase}_${scen}_lat"
+    is_done "$step" && { log_info "skip done step: $step"; return; }
+    local jf="$PERF_DIR/lat_${phase}_${scen}.fio"
+    local js="$PERF_DIR/lat_${phase}_${scen}.json"
+    build_lat_jobfile "$jf" "$scen" "$@"
+    start_mon "$step" "$IOSTAT_FORMAL_INTERVAL" "$TEMP_INTERVAL_FORMAL" "$@"
+    if ! fio "$jf" --output-format=json --output="$js" > "${js%.json}.stdout" 2>&1; then
+        stop_mon
+        die "fio FAILED ($step); see ${js%.json}.stdout"
+    fi
+    stop_mon
+    verify_json_jobs "$js" "$step"
+    step_done "$step"
+    incremental_parse
+    sleep "$SETTLE_SECS"
+}
+
 run_fio_job_verify() { # verify json has one job entry per device
     local js=$1 label=$2 want=$3
     want=$(python3 -c "import sys;print(len(sys.argv)-3)" "$@" 2>/dev/null || echo 0)
@@ -580,6 +627,11 @@ run_suite() { # run_suite <phase> <dev...>
         if [[ "$SPEC_COND" != "no" ]]; then
             # spec round replaces the legacy jobs=1 round (same round count)
             spec_step "$phase" "$scen" "$@"
+            # dedicated Q1T1 round measures the 4K latency (RR/RW only);
+            # the spec IOPS round above stays untouched
+            if [[ "$SPEC_LAT_Q1T1" == "yes" && ( "$scen" == "RR" || "$scen" == "RW" ) ]]; then
+                lat_step "$phase" "$scen" "$@"
+            fi
             formal_step "$phase" "$scen" 4 "$@"
         else
             for jobs in "${JOB_LIST[@]}"; do

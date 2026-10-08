@@ -26,6 +26,10 @@ Phase 2  multi-disk   per scenario in test-case order SR -> RR -> SW -> RW:
                         replaces the old jobs=1 round — no extra rounds):
                           SR/SW: 128K seq, numjobs=1,  QD=256
                           RR/RW: 4K rand,  numjobs=32, QD=128
+                        latency round RR/RW only (feeds the sheet1/2
+                        random-latency cells): 4K rand, numjobs=1, QD=1
+                        (Q1T1, matches the datasheet QD1 latency tier;
+                        the IOPS spec round above is not affected)
                         use-case round jobs=4, QD64, 10 min (unchanged;
                         feeds the consistency sheets)
                         one fio job section per disk -> per-disk bw/iops/lat
@@ -96,6 +100,8 @@ tmux launch. Host and password come from the environment
 | `SPEC_SEQ_BS` / `SPEC_SEQ_JOBS` / `SPEC_SEQ_QD` | `128k` / `1` / `256` | sequential spec round |
 | `SPEC_RAND_BS` / `SPEC_RAND_JOBS` / `SPEC_RAND_QD` | `4k` / `32` / `128` | random spec round |
 | `SPEC_RUNTIME` | = `RUNTIME` | spec round seconds |
+| `SPEC_LAT_Q1T1` | `yes` | dedicated 4K jobs=1/QD=1 round feeds the sheet1/2 random-latency cells; `no` = report spec-round latency instead |
+| `LAT_RUNTIME` | = `SPEC_RUNTIME` | Q1T1 latency round seconds |
 | `SPEC_SR_MBPS` / `SPEC_SW_MBPS` / `SPEC_RR_KIOPS` / `SPEC_RW_KIOPS` | `14200` / `9500` / `3300` / `570` | datasheet spec values written to `inventory/spec_values.txt` and the report |
 | `SPEC_LAT_*_US` | `7/6/49/6` | QD1 latency spec, informational only |
 
@@ -113,9 +119,9 @@ NVME_ALI_QUAL_<ts>/
   perf_data/              *.fio job files + fio JSON per run/wipe
   monitor/                <tag>_iostat.log
   temp/                   <tag>_elist.log, <tag>_nvme_temp.log
-  csv/                    formal_results, spec_results, spec_check,
-                          consistency_<scen>, crosscheck, uniformity,
-                          temp_*  (regenerable)
+  csv/                    formal_results, spec_results, lat_results,
+                          spec_check, consistency_<scen>, crosscheck,
+                          uniformity, temp_*  (regenerable)
   report/                 SSD性能测试结果_<ts>.xlsx
 ```
 
@@ -127,9 +133,11 @@ NVME_ALI_QUAL_<ts>/
 - Single/multi sheets are fed by the datasheet-condition spec rounds:
   per disk/row-pair, first row = sequential condition (128K jobs=1 QD=256,
   bandwidth + latency), second row = random condition (4K jobs=32 QD=128,
-  IOPS + latency). SPEC columns are pre-filled from the PBlaze7 7A40 3.84TB
-  datasheet (14200 / 9500 MB/s, 3300 / 570 KIOPS; latency spec is the QD1
-  value, informational only). PASS = ratio >= 85%, live formulas.
+  IOPS + latency). Random-scenario latency cells (R/S) are measured by the
+  dedicated Q1T1 round (4K jobs=1/QD=1) so they compare against the QD1
+  latency spec tier. SPEC columns are pre-filled from the PBlaze7 7A40
+  3.84TB datasheet (14200 / 9500 MB/s, 3300 / 570 KIOPS; latency spec is
+  the QD1 value, informational only). PASS = ratio >= 85%, live formulas.
 - The multi-disk sheet is a concurrent run of all disks; host CPU/PCIe may
   bottleneck per-disk spec attainment there — the single-disk sheet is the
   spec-attainment basis. `csv/spec_check.csv` re-judges every disk

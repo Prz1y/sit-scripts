@@ -23,6 +23,9 @@ Phase 2  多盘联合    按用例顺序 SR -> RR -> SW -> RW，每场景：
                         jobs=1 轮，不加轮次）：
                           SR/SW：128K 顺序，numjobs=1， QD=256
                           RR/RW：4K 随机，numjobs=32，QD=128
+                        延迟轮（仅 RR/RW，喂 sheet1/2 随机行延时格）：
+                          4K 随机，numjobs=1，QD=1（Q1T1，对齐规格书
+                          QD1 延时档；不影响上面的 IOPS spec 轮）
                         用例轮 jobs=4、QD64、10 分钟（不变；喂数一致性表）
                      fio 每盘一个 job 段 -> JSON 内每盘独立 bw/iops/lat
                      iostat 每盘时序：正式/spec 轮 1s，擦写期 10s
@@ -89,6 +92,8 @@ SKIP_WIPES=yes bash nvme_storage_perf.sh -m all           # 只跑正式轮
 | `SPEC_SEQ_BS` / `SPEC_SEQ_JOBS` / `SPEC_SEQ_QD` | `128k` / `1` / `256` | 顺序 spec 轮条件 |
 | `SPEC_RAND_BS` / `SPEC_RAND_JOBS` / `SPEC_RAND_QD` | `4k` / `32` / `128` | 随机 spec 轮条件 |
 | `SPEC_RUNTIME` | 同 `RUNTIME` | spec 轮时长（秒） |
+| `SPEC_LAT_Q1T1` | `yes` | 独立 4K jobs=1/QD=1 延迟轮喂 sheet1/2 随机行延时格；`no` = 改用 spec 轮延时 |
+| `LAT_RUNTIME` | 同 `SPEC_RUNTIME` | Q1T1 延迟轮时长（秒） |
 | `SPEC_SR_MBPS` / `SPEC_SW_MBPS` / `SPEC_RR_KIOPS` / `SPEC_RW_KIOPS` | `14200` / `9500` / `3300` / `570` | 规格书 spec 值，写入 `inventory/spec_values.txt` 与报告 |
 | `SPEC_LAT_*_US` | `7/6/49/6` | QD1 延时 spec，仅信息性 |
 
@@ -106,9 +111,9 @@ NVME_ALI_QUAL_<ts>/
   perf_data/              *.fio job 文件 + 每轮/每次擦写的 fio JSON
   monitor/                <tag>_iostat.log
   temp/                   <tag>_elist.log、<tag>_nvme_temp.log
-  csv/                    formal_results、spec_results、spec_check、
-                          consistency_<scen>、crosscheck、uniformity、
-                          temp_*（可随时重新生成）
+  csv/                    formal_results、spec_results、lat_results、
+                          spec_check、consistency_<scen>、crosscheck、
+                          uniformity、temp_*（可随时重新生成）
   report/                 SSD性能测试结果_<ts>.xlsx
 ```
 
@@ -119,7 +124,8 @@ NVME_ALI_QUAL_<ts>/
 - 单盘/多盘表由规格书条件 spec 轮喂数：每盘两行，第一行=顺序条件
   （128K jobs=1 QD=256，带宽+延时），第二行=随机条件（4K jobs=32
   QD=128，IOPS+延时）。SPEC 列按 PBlaze7 7A40 3.84TB 规格书预填
-  （14200 / 9500 MB/s、3300 / 570 KIOPS；延时 spec 为 QD1 值，仅
+  （14200 / 9500 MB/s、3300 / 570 KIOPS；延时 spec 为 QD1 值，随机行
+  延时由独立 Q1T1 轮（4K jobs=1/QD=1）实测、与 spec 同条件可比，仅
   信息性）。PASS = 占比 >= 85%，活公式。
 - 多盘表为全盘并发轮，逐盘占比可能受主机 CPU/PCIe 瓶颈压制——
   spec 达标以单盘表为准；`csv/spec_check.csv` 对每盘自动复判。

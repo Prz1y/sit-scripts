@@ -44,6 +44,7 @@ CONSIST_SHEET_ORDER = ['性能一致性测试1M顺序写', '性能一致性测�
                        '性能一致性测试4k随机读', '性能一致性测试4k随机写']
 FIO_RE = re.compile(r'formal_(multi|single)_(SR|RR|SW|RW)_jobs(\d+)\.json$')
 SPEC_RE = re.compile(r'spec_(multi|single)_(SR|RR|SW|RW)\.json$')
+LAT_RE = re.compile(r'lat_(multi|single)_(SR|RR|SW|RW)\.json$')
 TS_RE = re.compile(r'^\d{2}/\d{2}/\d{4}\s+\d{2}:\d{2}:\d{2}')
 
 # Datasheet spec values, PBlaze7 7A40 3.84TB (product spec X4 v1.0, PCIe 5.0).
@@ -56,13 +57,15 @@ SPEC_DEFAULTS = OrderedDict([
 ])
 # Datasheet measurement conditions (tables 5/7) behind sheet1/2/3:
 # sequential 128K jobs=1 QD=256, random 4K jobs=32 QD=128. The QD1 latency
-# spec is informational only (not comparable to loaded-run avg latency).
+# spec is informational only; the sheet1/2 random latency cells are measured
+# by the dedicated Q1T1 round (4K jobs=1/QD=1) to match that tier.
 SPEC_COND = {
     'SR': dict(bs='128k', jobs=1, qd=256),
     'SW': dict(bs='128k', jobs=1, qd=256),
     'RR': dict(bs='4k',   jobs=32, qd=128),
     'RW': dict(bs='4k',   jobs=32, qd=128),
 }
+LAT_COND = dict(bs='4k', jobs=1, qd=1)     # Q1T1 latency round, RR/RW only
 SPEC_LABEL = {'SR': '128K/SR', 'SW': '128K/SW', 'RR': '4K/RR', 'RW': '4K/RW'}
 SPEC_METRIC_KEY = {'SR': 'SR_MBPS', 'SW': 'SW_MBPS',
                    'RR': 'RR_KIOPS', 'RW': 'RW_KIOPS'}
@@ -289,6 +292,35 @@ def cmd_parse(base):
     if not spec:
         print('WARN: no spec-condition fio json found under %s '
               '(sheet1/2/3 measured cells stay empty)' % perf_dir,
+              file=sys.stderr)
+
+    # ---- lat_results.csv (dedicated Q1T1 latency rounds, RR/RW) ------------
+    lat = {}            # (phase, scen) -> OrderedDict dev->(iops,bw,lat)
+    for path in sorted(glob.glob(os.path.join(perf_dir, 'lat_*.json'))):
+        m = LAT_RE.search(os.path.basename(path))
+        if not m:
+            continue
+        phase, scen = m.group(1), m.group(2)
+        side = 'read' if SCEN_DEFS[scen]['rw'].endswith('read') else 'write'
+        try:
+            lat[(phase, scen)] = parse_fio_json(path, side)
+        except (OSError, ValueError) as exc:
+            print('WARN: cannot parse %s: %s' % (path, exc), file=sys.stderr)
+    with open(os.path.join(csv_dir, 'lat_results.csv'), 'w', newline='') as fh:
+        w = csv.writer(fh)
+        w.writerow(['phase', 'scen', 'dev', 'iops', 'bw_MBps', 'latency_us'])
+        for (phase, scen), per_dev in sorted(lat.items()):
+            all_devs.update(per_dev.keys())
+            for dev, (iops, bw, latv) in per_dev.items():
+                w.writerow([phase, scen, dev,
+                            round(iops, 1), round(bw, 1), round(latv, 1)])
+            w.writerow([phase, scen, 'AGGREGATE',
+                        round(sum(v[0] for v in per_dev.values()), 1),
+                        round(sum(v[1] for v in per_dev.values()), 1),
+                        round(sum(v[2] for v in per_dev.values()) / max(len(per_dev), 1), 1)])
+    if not lat:
+        print('WARN: no Q1T1 latency fio json under %s '
+              '(random latency falls back to the spec round)' % perf_dir,
               file=sys.stderr)
 
     devs = sorted(all_devs, key=natkey)
@@ -523,6 +555,17 @@ def load_spec_results(base):
     return spec
 
 
+def load_lat_results(base):
+    """(phase, scen, dev) -> (iops, bw_MBps, lat_us) from lat_results.csv."""
+    lat = {}
+    for row in load_csv(base, 'lat_results.csv')[1:]:
+        if len(row) < 6 or row[2] == 'AGGREGATE':
+            continue
+        lat[(row[0], row[1], row[2])] = (
+            float(row[3]), float(row[4]), float(row[5]))
+    return lat
+
+
 def spec_fio_cmd_str(scen, devs):
     c = SPEC_COND[scen]
     fn = ':'.join('/dev/' + x for x in devs)
@@ -533,6 +576,17 @@ def spec_fio_cmd_str(scen, devs):
     if SCEN_DEFS[scen]['rw'].startswith('rand'):
         cmd += ' --norandommap=1 --randrepeat=0'
     return cmd
+
+
+def lat_fio_cmd_str(scen, devs):
+    # Q1T1 latency round (4K jobs=1/QD=1), RR/RW only; mirrors build_lat_jobfile
+    fn = ':'.join('/dev/' + x for x in devs)
+    return ('fio --name=%s-latency --filename=%s --ioengine=libaio '
+            '--direct=1 --thread=1 --numjobs=%d --iodepth=%d --rw=%s --bs=%s '
+            '--runtime=600 --time_based=1 --size=100%% --group_reporting '
+            '--norandommap=1 --randrepeat=0'
+            % (scen, fn, LAT_COND['jobs'], LAT_COND['qd'],
+               SCEN_DEFS[scen]['rw'], LAT_COND['bs']))
 
 
 def inventory_meta(base, devs):
@@ -595,7 +649,18 @@ def cmd_build(base):
 
     results = load_results(base)
     spec = load_spec_results(base)
+    lat = load_lat_results(base)
     svals = load_spec_values(base)
+
+    def rand_lat_us(phase, scen, dev):
+        # sheet1/2 random-scenario latency: dedicated Q1T1 round when present,
+        # else the spec round (legacy base dirs without lat rounds)
+        for src in (lat, spec):
+            v = src.get((phase, scen, dev))
+            if v:
+                return v[2]
+        return None
+
     multi_devs = sorted({k[3] for k in results if k[0] == 'multi'}, key=natkey)
     single_devs = sorted({k[3] for k in results if k[0] == 'single'}, key=natkey)
     devs = multi_devs or single_devs
@@ -671,11 +736,16 @@ def cmd_build(base):
             v = spec.get(('single', scen, sd))
             if v:
                 num2(ws, 7, col, round(v[1] if col in (4, 5) else v[2], 2))
-        # row 8 (random condition): H/I IOPS(K) + R/S latency
-        for col, scen in ((8, 'RR'), (9, 'RW'), (18, 'RR'), (19, 'RW')):
+        # row 8 (random condition): H/I IOPS(K) from the spec round,
+        # R/S latency from the dedicated Q1T1 round
+        for col, scen in ((8, 'RR'), (9, 'RW')):
             v = spec.get(('single', scen, sd))
             if v:
-                num2(ws, 8, col, round(v[0] / 1000 if col in (8, 9) else v[2], 2))
+                num2(ws, 8, col, round(v[0] / 1000, 2))
+        for col, scen in ((18, 'RR'), (19, 'RW')):
+            lv = rand_lat_us('single', scen, sd)
+            if lv is not None:
+                num2(ws, 8, col, round(lv, 2))
     # datasheet spec values into the merged spec columns (origin = row 5)
     SPEC_CELL_COL = {'F': 6, 'G': 7, 'J': 10, 'K': 11,
                      'T': 20, 'U': 21, 'V': 22, 'W': 23}
@@ -700,6 +770,8 @@ def cmd_build(base):
                     rc, r, rc, r, SPEC_PASS_RATIO)
     cmds = '\n'.join(spec_fio_cmd_str(s, single_devs or devs)
                      for s in SCEN_DEFS)
+    cmds += '\n' + '\n'.join(lat_fio_cmd_str(s, single_devs or devs)
+                             for s in ('RR', 'RW'))
     box(ws, 'A9:AE9', 'FIO命令：\n' + cmds).alignment = left_wrap
     ws.row_dimensions[9].height = 90
     for r, label, val in ((10, '服务器型号', host), (11, 'CPU型号', cpu),
@@ -738,11 +810,16 @@ def cmd_build(base):
                 num2(ws2, r, col, round(v[1] if col in (4, 5) else v[2], 2))
         ws2.cell(row=r + 1, column=2, value=SPEC_COND['RR']['jobs'])
         ws2.cell(row=r + 1, column=3, value=SPEC_COND['RR']['qd'])
-        for col, scen in ((8, 'RR'), (9, 'RW'), (18, 'RR'), (19, 'RW')):
+        # random row: H/I IOPS(K) from the spec round, R/S latency
+        # from the dedicated Q1T1 round
+        for col, scen in ((8, 'RR'), (9, 'RW')):
             v = spec.get(('multi', scen, d))
             if v:
-                num2(ws2, r + 1, col,
-                     round(v[0] / 1000 if col in (8, 9) else v[2], 2))
+                num2(ws2, r + 1, col, round(v[0] / 1000, 2))
+        for col, scen in ((18, 'RR'), (19, 'RW')):
+            lv = rand_lat_us('multi', scen, d)
+            if lv is not None:
+                num2(ws2, r + 1, col, round(lv, 2))
     if n:
         for c1 in ('F', 'G', 'J', 'K', 'T', 'U', 'V', 'W'):
             ws2.merge_cells('%s5:%s%d' % (c1, c1, last))
@@ -759,6 +836,8 @@ def cmd_build(base):
     row_cmd = last + 1
     cmds = '\n'.join(spec_fio_cmd_str(s, multi_devs or devs)
                      for s in SCEN_DEFS)
+    cmds += '\n' + '\n'.join(lat_fio_cmd_str(s, multi_devs or devs)
+                             for s in ('RR', 'RW'))
     box(ws2, 'A%d:AE%d' % (row_cmd, row_cmd), 'FIO命令：\n' + cmds).alignment = left_wrap
     ws2.row_dimensions[row_cmd].height = 90
     for k, label in enumerate(('服务器型号', 'CPU型号', '硬盘配置', '背板配置')):
@@ -992,17 +1071,20 @@ def cmd_build(base):
         ('spec 数值来源',
          'PBlaze7 7A40 3.84TB 产品规格书 X4 v1.0（PCIe 5.0 档）：'
          'SR=14200MB/s，SW=9500MB/s，RR=3300K IOPS，RW=570K IOPS；'
-         '延时 spec 为 QD1 值(7/6/49/6us)，仅信息性，不参与判定'),
+         '延时 spec 为 QD1 值(7/6/49/6us)，随机延时由独立 4K Q1T1 轮'
+         '（jobs=1/QD=1）实测、与 spec 同条件可比，仅信息性不参与判定'),
         ('sheet1/2 测试条件',
          '顺序=128K jobs=1 QD=256，随机=4K jobs=32 QD=128（规格书表5/7条件）；'
-         '每盘两行：第一行=顺序条件(带宽/延时)，第二行=随机条件(IOPS/延时)；'
+         '每盘两行：第一行=顺序条件(带宽/延时)，第二行=随机条件(IOPS/延时)，'
+         '其中随机行延时(R/S)取自独立 4K Q1T1 轮(jobs=1/QD=1)；'
          '实测与 spec 直接可比，PASS 阈值=占比>=85%；'
          '多盘页为12盘并发轮，受主机 CPU/PCIe 瓶颈约束，'
          '逐盘占比可能低于单盘轮——单盘页为 spec 达标依据；'
          '逐盘自动判定另见 csv/spec_check.csv'),
         ('sheet1 基础性能测试模板',
          '单盘阶段 spec 条件轮实测值：D/E=128K SR/SW 带宽(MB/s)，'
-         'H/I=4K RR/RW IOPS(K)，P-S=对应轮次 avg latency(us)；'
+         'H/I=4K RR/RW IOPS(K)，P/Q=128K 顺序条件轮 avg latency(us)，'
+         'R/S=独立 4K Q1T1 轮(jobs=1/QD=1) avg latency(us)；'
          'spec 列(F/G/J/K/T-W)已按规格书填入，'
          '占比列(L-O/X-AA)与 PASS/FAIL(AB-AE，阈值85%)自动计算'),
         ('sheet2 多盘基础性能测试',
