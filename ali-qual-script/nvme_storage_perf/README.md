@@ -95,6 +95,8 @@ tmux launch. Host and password come from the environment
 | `WIPE_SEQ_ROUNDS` / `WIPE_SEQ_LOOPS` | `3` / `2` | seq wipe passes |
 | `WIPE_RAND_RUNTIME` | `28800` | 4K rand wipe seconds |
 | `SETTLE_SECS` | `10` | pause between runs |
+| `FIO_BIN` | `fio` | fio executable; use an absolute path to pin the required version |
+| `NUMA_BIND` | `local` | binds each disk to its NUMA node; set `no` to disable or `balanced` to partition node CPUs evenly among disks |
 | `TEMP_INTERVAL_FORMAL` / `TEMP_INTERVAL_WIPE` | `30` / `60` | temp sampling seconds |
 | `SPEC_COND` | `yes` | `no` = legacy jobs=1/4 round pair instead of spec+jobs4 |
 | `SPEC_SEQ_BS` / `SPEC_SEQ_JOBS` / `SPEC_SEQ_QD` | `128k` / `1` / `256` | sequential spec round |

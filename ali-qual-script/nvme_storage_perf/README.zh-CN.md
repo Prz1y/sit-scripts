@@ -87,6 +87,8 @@ SKIP_WIPES=yes bash nvme_storage_perf.sh -m all           # 只跑正式轮
 | `WIPE_SEQ_ROUNDS` / `WIPE_SEQ_LOOPS` | `3` / `2` | 顺序擦写遍数 |
 | `WIPE_RAND_RUNTIME` | `28800` | 4K 随机擦写时长（秒） |
 | `SETTLE_SECS` | `10` | 轮次间停顿 |
+| `FIO_BIN` | `fio` | fio 可执行文件；正式测试建议使用绝对路径锁定版本 |
+| `NUMA_BIND` | `local` | 默认绑定到盘所在 NUMA 节点；`no` 关闭，`balanced` 将节点 CPU 在各盘之间等分 |
 | `TEMP_INTERVAL_FORMAL` / `TEMP_INTERVAL_WIPE` | `30` / `60` | 温度采样间隔（秒） |
 | `SPEC_COND` | `yes` | `no` = 退回 jobs=1/4 双轮旧结构 |
 | `SPEC_SEQ_BS` / `SPEC_SEQ_JOBS` / `SPEC_SEQ_QD` | `128k` / `1` / `256` | 顺序 spec 轮条件 |

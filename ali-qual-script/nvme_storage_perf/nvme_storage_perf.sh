@@ -1,7 +1,7 @@
 #!/bin/bash
 # ============================================================================
 # nvme_storage_perf.sh - Ali qualification: SSD basic performance under OS
-# Version : 3.2
+# Version : 3.2.3
 # Author  : SIT-Kit / Prz1y
 # Updated : 2026-10-08
 # ----------------------------------------------------------------------------
@@ -72,6 +72,8 @@ RUN_PRE_CHECK="yes"
 RUN_POST_CHECK="yes"
 SETTLE_SECS="${SETTLE_SECS:-10}"
 SKIP_WIPES="${SKIP_WIPES:-no}"       # yes = mark wipes done, run formal only
+FIO_BIN="${FIO_BIN:-fio}"             # absolute path recommended for formal runs
+NUMA_BIND="${NUMA_BIND:-local}"       # local|balanced|no = bind fio jobs by disk NUMA locality
 
 # ---- datasheet-condition spec round (PBlaze7 7A40 3.84TB, spec X4 v1.0) ---
 # Sequential 128K jobs=1/QD=256 and random 4K jobs=32/QD=128 are the vendor
@@ -226,7 +228,7 @@ check_deps() {
     fi
 
     local fio_v
-    fio_v=$(fio --version 2>/dev/null || echo unknown)
+    fio_v=$("$FIO_BIN" --version 2>/dev/null || echo unknown)
     echo "$fio_v" > "$INV_DIR/fio_version.txt"
     [[ "$fio_v" == "fio-3.13" ]] || log_warn "fio version is '$fio_v', test case requires fio-3.13 (recorded as evidence, continuing)"
     log_info "dependency check passed (fio=$fio_v)"
@@ -259,9 +261,10 @@ detect_devs() {
 
 inventory_collect() {
     log_info "collecting environment evidence"
+    log_info "fio executable: $FIO_BIN; NUMA_BIND=$NUMA_BIND"
     dmidecode -t1 2>/dev/null | grep -E 'Manufacturer|Product Name|Serial Number' \
         > "$INV_DIR/host.txt" || true
-    lscpu | grep -E '^Model name|^Socket\(s\)|^Core|^NUMA node\(s\)' \
+    LC_ALL=C lscpu | grep -E '^Model name|^Socket\(s\)|^Core|^NUMA node\(s\)' \
         > "$INV_DIR/cpu.txt" || true
     local numa_n
     numa_n=$(awk -F: '/^NUMA node\(s\)/{gsub(/ /,"",$2); print $2}' "$INV_DIR/cpu.txt" 2>/dev/null || echo 0)
@@ -295,13 +298,13 @@ inventory_collect() {
         addr=$(cat "/sys/block/$d/device/address" 2>/dev/null || true)
         [[ -n "$addr" ]] && lspci -s "$addr" -vv 2>/dev/null \
             | grep -E 'LnkCap:|LnkSta:' >> "$INV_DIR/pcie_link.txt" || true
-        # dev -> BDF -> NUMA node mapping (evidence; no binding is applied)
+        # dev -> BDF -> NUMA node mapping (evidence; optional job CPU binding)
         if [[ -n "$addr" ]]; then
             node=$(cat "/sys/bus/pci/devices/$addr/numa_node" 2>/dev/null || echo "?")
             printf '%s  BDF=%s  numa_node=%s\n' "$d" "$addr" "$node" >> "$INV_DIR/numa_map.txt"
         fi
     done
-    lscpu | grep -E '^NUMA node' >> "$INV_DIR/numa_map.txt" 2>/dev/null || true
+    LC_ALL=C lscpu | grep -E '^NUMA node' >> "$INV_DIR/numa_map.txt" 2>/dev/null || true
     log_info "dev->BDF->NUMA mapping saved to $INV_DIR/numa_map.txt"
 
     echo "dev,model,serial,firmware,size" > "$INV_DIR/dev_inventory.csv"
@@ -402,6 +405,49 @@ stop_mon() {
 scen_rw()  { case "$1" in SR) echo read;; RR) echo randread;; SW) echo write;; RW) echo randwrite;; esac; }
 scen_bs()  { case "$1" in SR|SW) echo 1024k;; RR|RW) echo 4k;; esac; }
 
+numa_cpus_for_dev() {
+    local d=$1 node cpus peer idx n i part start end
+    local -a peers all selected ranges
+    [[ "$NUMA_BIND" == "local" || "$NUMA_BIND" == "balanced" ]] || return 1
+    node=$(cat "/sys/class/block/$d/device/numa_node" 2>/dev/null || echo -1)
+    [[ "$node" =~ ^[0-9]+$ ]] || return 1
+    cpus=$(cat "/sys/devices/system/node/node${node}/cpulist" 2>/dev/null || true)
+    [[ -n "$cpus" ]] || return 1
+    if [[ "$NUMA_BIND" == "balanced" ]]; then
+        idx=-1
+        for peer in "${TARGET_DEVS[@]}"; do
+            peer_node=$(cat "/sys/class/block/$peer/device/numa_node" 2>/dev/null || echo -1)
+            [[ "$peer_node" == "$node" ]] || continue
+            peers+=("$peer")
+            [[ "$peer" == "$d" ]] && idx=$((${#peers[@]} - 1))
+        done
+        n=${#peers[@]}
+        [[ "$idx" -ge 0 && "$n" -gt 0 ]] || return 1
+        IFS=',' read -ra ranges <<< "$cpus"
+        for part in "${ranges[@]}"; do
+            if [[ "$part" == *-* ]]; then
+                IFS='-' read -r start end <<< "$part"
+                for ((i=start; i<=end; i++)); do all+=("$i"); done
+            else
+                all+=("$part")
+            fi
+        done
+        for ((i=idx; i<${#all[@]}; i+=n)); do selected+=("${all[$i]}"); done
+        (IFS=','; printf '%s' "${selected[*]}")
+        return 0
+    fi
+    printf '%s' "$cpus"
+}
+
+emit_device_section() {
+    local d=$1 cpus
+    printf '\n[%s]\nnew_group=1\n' "$d"
+    if cpus=$(numa_cpus_for_dev "$d"); then
+        printf 'cpus_allowed=%s\n' "$cpus"
+    fi
+    printf 'filename=/dev/%s\n' "$d"
+}
+
 build_formal_jobfile() { # <out> <scen> <jobs> <dev...>
     local out=$1 scen=$2 jobs=$3; shift 3
     local rw bs d
@@ -416,7 +462,7 @@ build_formal_jobfile() { # <out> <scen> <jobs> <dev...>
         # new_group=1: each section is its own fio group, so group_reporting
         # aggregates that section only (with its numjobs clones) instead of
         # merging the whole file into one entry
-        for d in "$@"; do printf '\n[%s]\nnew_group=1\nfilename=/dev/%s\n' "$d" "$d"; done
+        for d in "$@"; do emit_device_section "$d"; done
     } > "$out"
 }
 
@@ -441,7 +487,7 @@ build_wipe_jobfile() { # <out> <scen> <dev...>  (seq: loops x passes / rand: 8h 
                    echo "time_based=1"; echo "runtime=$WIPE_RAND_RUNTIME"
                    echo "norandommap=1"; echo "randrepeat=0" ;;
         esac
-        for d in "$@"; do printf '\n[%s]\nnew_group=1\nfilename=/dev/%s\n' "$d" "$d"; done
+        for d in "$@"; do emit_device_section "$d"; done
     } > "$out"
 }
 
@@ -473,7 +519,7 @@ formal_step() { # formal_step <phase> <scen> <jobs> <dev...>
     local js="$PERF_DIR/formal_${step}.json"
     build_formal_jobfile "$jf" "$scen" "$jobs" "$@"
     start_mon "$step" "$IOSTAT_FORMAL_INTERVAL" "$TEMP_INTERVAL_FORMAL" "$@"
-    if ! fio "$jf" --output-format=json --output="$js" > "${js%.json}.stdout" 2>&1; then
+    if ! "$FIO_BIN" "$jf" --output-format=json --output="$js" > "${js%.json}.stdout" 2>&1; then
         stop_mon
         die "fio FAILED ($step); see ${js%.json}.stdout"
     fi
@@ -499,7 +545,7 @@ build_spec_jobfile() { # <out> <scen> <dev...>  datasheet conditions
         echo "size=100%"; echo "rw=$rw"; echo "bs=$bs"
         echo "iodepth=$qd"; echo "numjobs=$jobs"
         case "$rw" in rand*) echo "norandommap=1"; echo "randrepeat=0";; esac
-        for d in "$@"; do printf '\n[%s]\nnew_group=1\nfilename=/dev/%s\n' "$d" "$d"; done
+        for d in "$@"; do emit_device_section "$d"; done
     } > "$out"
 }
 
@@ -511,7 +557,7 @@ spec_step() { # spec_step <phase> <scen> <dev...>  datasheet-condition round
     local js="$PERF_DIR/spec_${phase}_${scen}.json"
     build_spec_jobfile "$jf" "$scen" "$@"
     start_mon "$step" "$IOSTAT_FORMAL_INTERVAL" "$TEMP_INTERVAL_FORMAL" "$@"
-    if ! fio "$jf" --output-format=json --output="$js" > "${js%.json}.stdout" 2>&1; then
+    if ! "$FIO_BIN" "$jf" --output-format=json --output="$js" > "${js%.json}.stdout" 2>&1; then
         stop_mon
         die "fio FAILED ($step); see ${js%.json}.stdout"
     fi
@@ -534,7 +580,7 @@ build_lat_jobfile() { # <out> <scen> <dev...>  4K Q1T1 latency round (RR/RW)
         echo "size=100%"; echo "rw=$rw"; echo "bs=$SPEC_LAT_BS"
         echo "iodepth=$SPEC_LAT_QD"; echo "numjobs=$SPEC_LAT_JOBS"
         case "$rw" in rand*) echo "norandommap=1"; echo "randrepeat=0";; esac
-        for d in "$@"; do printf '\n[%s]\nnew_group=1\nfilename=/dev/%s\n' "$d" "$d"; done
+        for d in "$@"; do emit_device_section "$d"; done
     } > "$out"
 }
 
@@ -546,7 +592,7 @@ lat_step() { # lat_step <phase> <scen> <dev...>  Q1T1 latency round (RR/RW)
     local js="$PERF_DIR/lat_${phase}_${scen}.json"
     build_lat_jobfile "$jf" "$scen" "$@"
     start_mon "$step" "$IOSTAT_FORMAL_INTERVAL" "$TEMP_INTERVAL_FORMAL" "$@"
-    if ! fio "$jf" --output-format=json --output="$js" > "${js%.json}.stdout" 2>&1; then
+    if ! "$FIO_BIN" "$jf" --output-format=json --output="$js" > "${js%.json}.stdout" 2>&1; then
         stop_mon
         die "fio FAILED ($step); see ${js%.json}.stdout"
     fi
@@ -592,7 +638,7 @@ wipe_step() { # wipe_step <phase> <scen> <dev...>
                 js="$PERF_DIR/wipe_${step}_seq_r${r}.json"
                 build_wipe_jobfile "$jf" "$scen" "$@"
                 log_info "seq wipe round $r/$WIPE_SEQ_ROUNDS (loops=$WIPE_SEQ_LOOPS each) start"
-                if ! fio "$jf" --output-format=json --output="$js" > "${js%.json}.stdout" 2>&1; then
+                if ! "$FIO_BIN" "$jf" --output-format=json --output="$js" > "${js%.json}.stdout" 2>&1; then
                     stop_mon
                     die "fio FAILED (seq wipe $step round $r); see ${js%.json}.stdout"
                 fi
@@ -606,7 +652,7 @@ wipe_step() { # wipe_step <phase> <scen> <dev...>
             local js="$PERF_DIR/wipe_${step}_rand.json"
             build_wipe_jobfile "$jf" "$scen" "$@"
             log_info "rand wipe start: ${WIPE_RAND_RUNTIME}s ($(( WIPE_RAND_RUNTIME/3600 ))h), jobs=$WIPE_RAND_JOBS per disk"
-            if ! fio "$jf" --output-format=json --output="$js" > "${js%.json}.stdout" 2>&1; then
+            if ! "$FIO_BIN" "$jf" --output-format=json --output="$js" > "${js%.json}.stdout" 2>&1; then
                 stop_mon
                 die "fio FAILED (rand wipe $step); see ${js%.json}.stdout"
             fi
