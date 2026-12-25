@@ -125,7 +125,7 @@ Builds and runs 11 active checks inside `mktemp -d` with `EXIT`/`INT`/`TERM` tra
 8. `iperf_2_2_1` (`iperf-2.2.1.tar.gz`) — `./configure && make -j$(nproc)`, runs loopback `127.0.0.1` server on an ephemeral port with `-t 1` client smoke, verifies throughput output, kills server PID.
 9. `netperf_2_7_0` (`netperf-2.7.0.tar.gz`) — builds with `CFLAGS='-O2 -fcommon -std=gnu17 -Wno-implicit-function-declaration' ./configure --disable-dependency-tracking && make -j$(nproc)`, runs loopback `netserver -D -L 127.0.0.1 -p <port>` with `netperf -H 127.0.0.1 -p <port> -l 1`, verifies `TCP STREAM TEST`, kills server PID.
 10. `stress_ng_micro_smoke` — `stress-ng --cpu 1 --vm 1 --vm-bytes 32M --timeout 2s --metrics-brief`.
-11. `fio_micro_smoke` — `fio --name=ci_smoke --filename="$WORK_DIR/fio.bin" --size=16M --rw=randrw --bs=4k --iodepth=4 --numjobs=1 --time_based --runtime=2 --ioengine=psync --direct=0 --output-format=json`, parsed via `python3` to verify `error == 0` and non-zero read/write `io_bytes` (`psync` + `direct=0` avoids container `overlayfs`/`tmpfs` `O_DIRECT`/`libaio` failures).
+11. `fio_micro_smoke` — `fio --name=ci_smoke --filename="$WORK_DIR/fio.bin" --size=16M --rw=randrw --bs=4k --iodepth=1 --numjobs=1 --time_based --runtime=2 --ioengine=psync --direct=0 --output-format=json --output="$WORK_DIR/fio_micro_smoke.json"`, parsed via `python3` to verify `error == 0` and non-zero read/write `io_bytes` (`psync` + `direct=0` + `iodepth=1` avoids container `overlayfs`/`tmpfs` `O_DIRECT`/`libaio` failures and sync-engine iodepth notice output).
 
 #### GCC 14/15+ Compatibility Notes
 

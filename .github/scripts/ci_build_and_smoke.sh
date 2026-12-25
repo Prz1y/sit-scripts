@@ -620,8 +620,8 @@ run_fio_smoke() {
   local fio_file="$WORK_DIR/fio.bin"
   local fio_json="$WORK_DIR/${name}.json"
   local fio_err="$WORK_DIR/${name}.err"
-  local flags="--name=ci_smoke --filename=\$WORK_DIR/fio.bin --size=16M --rw=randrw --bs=4k --iodepth=4 --numjobs=1 --time_based --runtime=2 --ioengine=psync --direct=0 --output-format=json"
-  local note="Uses --ioengine=psync --direct=0 against a temp regular file in mktemp dir because container overlayfs/tmpfs may reject O_DIRECT and libaio without a block device."
+  local flags="--name=ci_smoke --filename=\$WORK_DIR/fio.bin --size=16M --rw=randrw --bs=4k --iodepth=1 --numjobs=1 --time_based --runtime=2 --ioengine=psync --direct=0 --output-format=json --output=\$WORK_DIR/fio_micro_smoke.json"
+  local note="Uses --ioengine=psync --direct=0 --iodepth=1 against a temp regular file in mktemp dir because container overlayfs/tmpfs may reject O_DIRECT and libaio without a block device, and iodepth>1 causes fio to emit a sync-engine note before JSON."
   local t0 t1 dur
   t0="$(now_epoch_ms)"
 
@@ -637,13 +637,14 @@ run_fio_smoke() {
     --size=16M \
     --rw=randrw \
     --bs=4k \
-    --iodepth=4 \
+    --iodepth=1 \
     --numjobs=1 \
     --time_based \
     --runtime=2 \
     --ioengine=psync \
     --direct=0 \
-    --output-format=json >"$fio_json" 2>"$fio_err"; then
+    --output-format=json \
+    --output="$fio_json" >"$fio_err" 2>&1; then
     rm -f "$fio_file"
     t1="$(now_epoch_ms)"; dur="$(elapsed_sec "$t0" "$t1")"
     record_result "$name" "workload_smoke" "distro:fio" "fail" "$dur" "$flags" "$note" "fio failed: $(tail_snippet "$fio_err")"
@@ -652,15 +653,30 @@ run_fio_smoke() {
   rm -f "$fio_file"
 
   local parse_out parse_rc=0
-  parse_out="$(python3 - "$fio_json" <<'PY'
+  parse_out="$(python3 - "$fio_json" "$fio_err" <<'PY'
 import json
 import sys
 
-with open(sys.argv[1], "r", encoding="utf-8") as fh:
-    data = json.load(fh)
+json_path, err_path = sys.argv[1], sys.argv[2]
+with open(json_path, "r", encoding="utf-8", errors="replace") as fh:
+    raw = fh.read()
+with open(err_path, "r", encoding="utf-8", errors="replace") as fh:
+    err_raw = fh.read()
+
+idx = raw.find("{")
+if idx < 0:
+    print(f"fio output missing JSON object; output={raw[:250]!r}; console={err_raw[:250]!r}")
+    sys.exit(1)
+
+try:
+    data = json.loads(raw[idx:])
+except json.JSONDecodeError as exc:
+    print(f"fio JSON decode error: {exc}; output={raw[:250]!r}; console={err_raw[:250]!r}")
+    sys.exit(1)
+
 jobs = data.get("jobs") or []
 if not jobs:
-    print("fio JSON missing jobs array")
+    print(f"fio JSON missing jobs array; console={err_raw[:250]!r}")
     sys.exit(1)
 job = jobs[0]
 err = job.get("error", -1)
