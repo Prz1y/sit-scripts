@@ -1,0 +1,224 @@
+name: Linux CI
+
+on:
+  push:
+    branches:
+      - main
+      - "ci/**"
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      debian_image:
+        description: "Debian container image tag"
+        required: false
+        type: string
+        default: "debian:stable"
+      fedora_image:
+        description: "Fedora container image tag"
+        required: false
+        type: string
+        default: "fedora:latest"
+      strict_compat:
+        description: "Fail static check if any legacy distro compatibility debt is detected"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  static-and-unit:
+    name: Static & Unit (${{ matrix.distro }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: debian
+            image: ${{ inputs.debian_image || 'debian:stable' }}
+          - distro: fedora
+            image: ${{ inputs.fedora_image || 'fedora:latest' }}
+    container:
+      image: ${{ matrix.image }}
+    steps:
+      # Install runtime tools before checkout so tar/gzip/ca-certificates are
+      # present even if a minimal container image lacks git and uses REST tarball fallback.
+      - name: Install static and unit runtime dependencies
+        id: install
+        shell: bash
+        env:
+          DISTRO: ${{ matrix.distro }}
+        run: |
+          set -euo pipefail
+          case "${DISTRO}" in
+            debian)
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update
+              apt-get install -y --no-install-recommends \
+                bash \
+                dash \
+                python3 \
+                nodejs \
+                shellcheck \
+                file \
+                coreutils \
+                tar \
+                gzip \
+                ca-certificates
+              ;;
+            fedora)
+              # Omit coreutils to avoid conflicting with coreutils-single on minimal Fedora images.
+              dnf install -y --setopt=install_weak_deps=False \
+                bash \
+                python3 \
+                nodejs \
+                ShellCheck \
+                file \
+                gawk \
+                sed \
+                grep \
+                tar \
+                gzip \
+                ca-certificates
+              ;;
+            *)
+              echo "Unsupported distro: ${DISTRO}" >&2
+              exit 2
+              ;;
+          esac
+
+      - name: Checkout repository
+        id: checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Run static validation and compatibility audit
+        shell: bash
+        env:
+          DISTRO: ${{ matrix.distro }}
+          STRICT_COMPAT: ${{ github.event_name != 'workflow_dispatch' || inputs.strict_compat == true }}
+        run: |
+          set -euo pipefail
+          args=(--distro "${DISTRO}" --report-dir ci-reports)
+          if [[ "${STRICT_COMPAT}" == "true" ]]; then
+            args+=(--strict-compat)
+          fi
+          python3 .github/scripts/ci_static.py "${args[@]}"
+
+      - name: Run offline unit tests, safe CLI smokes, and parser smokes
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.checkout.outcome == 'success' }}
+        shell: bash
+        env:
+          DISTRO: ${{ matrix.distro }}
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/ci_unit_and_cli.py --distro "${DISTRO}" --report-dir ci-reports
+
+      - name: Upload static and unit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-reports-static-unit-${{ matrix.distro }}
+          path: ci-reports
+          if-no-files-found: warn
+
+  build-and-smoke:
+    name: Build & Smoke (${{ matrix.distro }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: debian
+            image: ${{ inputs.debian_image || 'debian:stable' }}
+          - distro: fedora
+            image: ${{ inputs.fedora_image || 'fedora:latest' }}
+    container:
+      image: ${{ matrix.image }}
+    steps:
+      - name: Install build and workload smoke dependencies
+        shell: bash
+        env:
+          DISTRO: ${{ matrix.distro }}
+        run: |
+          set -euo pipefail
+          case "${DISTRO}" in
+            debian)
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update
+              apt-get install -y --no-install-recommends \
+                gcc \
+                libc6-dev \
+                g++ \
+                make \
+                autoconf \
+                automake \
+                libaio-dev \
+                tar \
+                gzip \
+                fio \
+                stress-ng \
+                python3 \
+                procps \
+                findutils \
+                diffutils \
+                coreutils \
+                ca-certificates
+              ;;
+            fedora)
+              # Omit coreutils to avoid conflicting with coreutils-single on minimal Fedora images.
+              dnf install -y --setopt=install_weak_deps=False \
+                bash \
+                gawk \
+                sed \
+                grep \
+                gcc \
+                gcc-c++ \
+                glibc-devel \
+                libgomp \
+                make \
+                autoconf \
+                automake \
+                libaio-devel \
+                tar \
+                gzip \
+                fio \
+                stress-ng \
+                python3 \
+                procps-ng \
+                findutils \
+                diffutils \
+                ca-certificates
+              ;;
+            *)
+              echo "Unsupported distro: ${DISTRO}" >&2
+              exit 2
+              ;;
+          esac
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build repo C sources/tarballs and run software micro-smokes
+        shell: bash
+        env:
+          DISTRO: ${{ matrix.distro }}
+        run: |
+          set -euo pipefail
+          bash .github/scripts/ci_build_and_smoke.sh --distro "${DISTRO}" --report-dir ci-reports
+
+      - name: Upload build and smoke reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-reports-build-smoke-${{ matrix.distro }}
+          path: ci-reports
+          if-no-files-found: warn
