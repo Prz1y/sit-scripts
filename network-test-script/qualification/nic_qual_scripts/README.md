@@ -1,13 +1,13 @@
 # Tianyi Cloud NIC functional qualification
 
-Use the subdirectories for firmware, Ethernet performance, physical pressure, bonding and Redfish. The root scripts are the separate cable test and tuning helper.
+Use the subdirectories for firmware/driver, Ethernet performance, physical port pressure, bonding, and Redfish inventory. The root scripts provide a standalone cable plug/unplug ping monitor and a NIC tuning helper.
 
 ## Files
 
 | Script or file | Purpose | Use |
 | --- | --- | --- |
-| [cable_plug_test.sh](cable_plug_test.sh) | Records link-down/link-up events during the cable insertion/removal cycles. | Configure the assigned port, then run `sudo bash cable_plug_test.sh` and follow the physical prompts. |
-| [tune_net.sh](tune_net.sh) | Applies the qualification suite's NIC tuning to selected interfaces. | `sudo bash tune_net.sh <interface> [interface ...]` on the test host. This changes interface and system settings. |
+| [cable_plug_test.sh](cable_plug_test.sh) | Monitors ICMP reachability during physical cable unplug/replug cycles (`ROUNDS=20`, `POLL_INTERVAL=0.5s`) and logs DOWN/UP events to `/root/cable_test_results.txt`. | Override `SRC` and `TARGET` env vars for the assigned port pair, then `sudo -E bash cable_plug_test.sh` and follow the prompts (waits for final replug if exiting while DOWN). |
+| [tune_net.sh](tune_net.sh) | Applies qualification network sysctls (`rmem_max`/`wmem_max=67108864`, `rmem_default`/`wmem_default=4194304`, `busy_poll=50`, `busy_read=50`, etc.) and NIC settings (ring `8192`, GRO/TSO/GSO on, coalesce `64us`/`64frames`). | `sudo bash tune_net.sh [iface ...]` (defaults to `ens4f0 ens4f1 ens5f0 ens5f1 ens6f0 ens6f1` if omitted). Modifies live host/interface settings. |
 
 ## Subdirectories
 

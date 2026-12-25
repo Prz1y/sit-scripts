@@ -1,6 +1,6 @@
 # eccmem 工具 memmap 二进制缺失情况调查（2026-08-07 修订版）
 
-- **机器**: 10.8.149.186 (麒麟 KY10, 内核 4.19.90-89.11.v2401.ky10)
+- **机器**: <sut-ip> (麒麟 KY10, 内核 4.19.90-89.11.v2401.ky10)
 - **工具目录**: /root/Sangfor_loading_0830/common-all-all-server-hw-eccmem
 - **验证日期**: 2026-08-07（下午修订）
 - **修订说明**: 初版结论"缺 memmap 导致 memscan 无法运行"有误，经实测纠正。**memscan 的 read 扫描由 Python 原生 mmap 实现，不调用 memmap 二进制**；memmap 仅在 WRITE_TEST=True 的写测试场景才被调用。工具默认配置（WRITE_TEST=False）下 memtester + memscan 全链路可运行。

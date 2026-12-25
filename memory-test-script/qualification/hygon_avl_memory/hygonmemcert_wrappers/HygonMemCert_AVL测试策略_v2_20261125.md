@@ -28,7 +28,7 @@ stress-2 = 172800      # 48 h
 linpack  = 86400       # H 系列专项；610407 无此项——保留/置 0 待定
 
 [AC_BlackBox]
-IP     = 192.168.0.200
+IP     = <ac-blackbox-ip>
 Socket = 11
 Delay  = 30,30
 

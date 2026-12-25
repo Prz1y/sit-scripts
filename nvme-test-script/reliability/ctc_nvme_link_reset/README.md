@@ -94,6 +94,20 @@ and repeats both full fills before continuing; an interrupted batch is rerun.
   `ROUND_COMMITTED` is the completion counter; `COMPLETED` means execution is
   complete, with final OS/BMC log review pending. A launch or dry run is not a PASS.
 
+## Files
+
+| Script or file | Purpose | Use |
+| --- | --- | --- |
+| [nvme_link_reset_test.sh](nvme_link_reset_test.sh) | Shell launcher (`exec python3 nvme_link_reset_test.py "$@"`) | Primary entry point; see Invocation above. |
+| [nvme_link_reset_test.py](nvme_link_reset_test.py) | Core Python 3 runner (`--dry-run` default, `--execute`, `--smoke`, `--resume`; captures `/var/log/messages` -> `/var/log/syslog` -> `journalctl -b --no-pager`). | Invoked by `nvme_link_reset_test.sh`. |
+| [slot_power_control.sh](slot_power_control.sh) | Bounded `slot_power_write` helper reused from hotplug v3.5.3. | Called by `nvme_link_reset_test.py` with `0|1 <sysfs_power_path> <evidence_dir> <label>`. |
+| [link_reset-251128.sh](link_reset-251128.sh) | Legacy shell reference script (updated with `/var/log/messages` -> `/var/log/syslog` -> `journalctl -b --no-pager` fallback and SC2068 array quoting). | Reference only; known typos `$nvmerate` (vs `$nvmeRate`) and `--time_base` (vs `--time_based`) are retained unedited. |
+| [SHA256SUMS.txt](SHA256SUMS.txt) | Original checksum record for this package. | Preserve alongside source files. |
+
+## Subdirectories
+
+- [Link Reset offline tests](tests/README.md) (run `python3 -m unittest discover -s tests`)
+
 The February reference has 100 rounds (0..99) for 24 disks in
 `自动化/20260128_173712-individual_power`. Its recorded recovery workload is
 128 KiB/QD128 sequential write for 300 seconds. The generating main script is

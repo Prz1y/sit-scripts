@@ -68,6 +68,8 @@ snapshots, per-stage outputs, and final OS/BMC logs.
 - `fio_output.log` contains fio JSON. `latency_summary.csv` extracts minimum,
   mean, and maximum total latency in microseconds for each reported direction.
 - Complete stage dmesg and BMC SEL logs are retained alongside keyword extracts.
+  `99_messages.log` is collected from `/var/log/messages`, falling back to
+  `/var/log/syslog`, then `journalctl --no-pager`.
 - A failed erase stops the worker before I/O. Link mismatches and curve/latency
   collection failures propagate to the worker state.
 

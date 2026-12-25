@@ -1,6 +1,6 @@
 # DPU NIC hotplug
 
-See the DPU case package for checks and the operator-driven insertion/removal loop.
+Hardware/OS configuration collector and automated `dpu_operation` NIC add/remove stress loop for DPU environments.
 
 ## Subdirectories
 

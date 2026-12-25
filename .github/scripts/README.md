@@ -81,7 +81,7 @@ Scans active repository trees (including `.github/scripts/*.py` and `.sh`; exclu
 5. **`python_ast`**: Runs `ast.parse` and `compile()` on active `.py` files (`checked=141`, `failed_count=0`), allowlisting only the 3 frozen vendor Python 2 scripts (`allowlisted_py2=3`, `allowlisted_py2_passed_unexpectedly=[]`).
 6. **`node_check`**: Runs `node --check` on active `.mjs` files (`checked=2`, `failed_count=0`; skips cleanly only if `node` is absent).
 7. **`manifests`**: Verifies [SHA256SUMS.txt](../../telcom-qual-scipt/RAID-HDD/SHA256SUMS.txt) (`986/986` entries, including 930 `history/` entries; also verifies `RAID-HDD/.gitattributes` keeps `* -text`), [20261106_nic_stress_suite/MANIFEST.sha256](../../telcom-qual-scipt/NIC/20261106_nic_stress_suite/MANIFEST.sha256) (`31/31`), and [20261111_cx6_ethernet_perf/MANIFEST.sha256](../../telcom-qual-scipt/NIC/20261111_cx6_ethernet_perf/MANIFEST.sha256) (`13/13`) — `1030/1030` total.
-8. **`markdown_links` (`policy="hard_check"`)**: Validates relative links in active `.md` files (excluding `**/history/**`, external URIs, anchors, and code spans/blocks; URL-decodes paths). Hard-fails on any broken link (`files_checked=229`, `links_checked=983`, `broken_count=0`).
+8. **`markdown_links` (`policy="hard_check"`)**: Validates relative links in active `.md` files (excluding `**/history/**`, external URIs, anchors, and code spans/blocks; URL-decodes paths). Hard-fails on any broken link (`files_checked=229`, `links_checked=1084`, `broken_count=0`).
 9. **`compat_debt`**: Tracks active distro compatibility debt across 5 buckets (`crlf_sh`, `yum_dnf_only`, `var_log_messages_only`, `plain_python_shebang`, `posix_sh_bashisms` — all `0`), while recording manifest-pinned trees and frozen Alibaba Py2 files separately under informational fields `compat_debt.immutable_manifest_pinned` and `compat_debt.vendor_py2_frozen`.
 
 ### 2. [ci_unit_and_cli.py](ci_unit_and_cli.py)
@@ -176,7 +176,7 @@ Active compatibility debt is now **`0`** across all 5 active buckets (passing `-
 | `posix_sh_bashisms` | 0 | 0 |
 | `py2_allowlist` | — | 3 (frozen Alibaba vendor Python 2 scripts) |
 
-`markdown_links` is now a hard check (`0` broken links across `229` active `.md` files / `983` links).
+`markdown_links` is now a hard check (`0` broken links across `229` active `.md` files / `1084` links).
 
 ## Local Usage Examples
 

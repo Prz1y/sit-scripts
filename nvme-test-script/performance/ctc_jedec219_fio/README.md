@@ -6,5 +6,5 @@ The single-device tool launches the selected JEDEC-profile workload. The paralle
 
 | Script or file | Purpose | Use |
 | --- | --- | --- |
-| [ctc_jdec219_fio.sh](ctc_jdec219_fio.sh) | Configures and runs the JEDEC 219 FIO profile. | `bash ctc_jdec219_fio.sh -h` shows the device and workload arguments. |
-| [run_jdec219_parrallel.sh](run_jdec219_parrallel.sh) | Runs the configured set of drives in parallel for the requested duration. | Review its device list, keep the single-device script beside it and run `sudo bash run_jdec219_parrallel.sh <runtime>`. |
+| [ctc_jdec219_fio.sh](ctc_jdec219_fio.sh) | Configures and runs the JEDEC 219 FIO profile (`#!/bin/bash` on line 1). | `bash ctc_jdec219_fio.sh -h` shows flags: `-j` (enable stress), `-d <nvme_device_name>`, `-t <fio_runtime>`. |
+| [run_jdec219_parrallel.sh](run_jdec219_parrallel.sh) | Runs `./ctc_jdec219_fio.sh -j` in parallel across discovered `nvme[0-9]+n1` drives (`#!/bin/bash` on line 1). | Keep the single-device script beside it and run `sudo bash run_jdec219_parrallel.sh <runtime>` (e.g., `7200s`, `2h`, `2d`). |

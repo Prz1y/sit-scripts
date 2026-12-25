@@ -13,7 +13,8 @@ This repository packages tools for deployment to systems under test (SUTs). It i
 | Tianyi Cloud case suites | [telcom-qual-scipt](telcom-qual-scipt/) | [NVMe, RAID/HDD and NIC validation and history](docs/SCRIPT_CATALOG.md#tianyi-cloud-qualification) |
 | Windows network inventory | [network-scanner](network-scanner/) | [Scanner source and packaged executable](docs/SCRIPT_CATALOG.md#windows-network-inventory) |
 | Agent tools | [agent-tools](agent-tools/) | [Local handoffs and Codex desktop conversation creation](docs/SCRIPT_CATALOG.md#agent-tools) |
+| Linux CI | [.github](.github/workflows/linux-ci.yml) | [Debian/Fedora workflow and CI scripts guide](.github/scripts/README.md) |
 
-Use the [script catalog](docs/SCRIPT_CATALOG.md) to locate packages and their companions. The [source and attribution index](docs/SCRIPT_SOURCES.md) links to author credits, vendor notices and project-specific tools.
+Use the [script catalog](docs/SCRIPT_CATALOG.md) to locate packages and their companions. The [source and attribution index](docs/SCRIPT_SOURCES.md) links to author credits, vendor notices and project-specific tools. For automated Debian and Fedora static checks, offline unit/CLI/parser smokes, and C/tarball micro-smokes, see [linux-ci.yml](.github/workflows/linux-ci.yml) and the [Linux CI scripts guide](.github/scripts/README.md).
 
 Each tool directory has a README with its purpose, entry points and required inputs. Run examples from the directory named in the guide, using the assigned values in place of angle-bracket placeholders. Repository contributors and automation agents maintain these guides with the scripts under [AGENTS.md](AGENTS.md).

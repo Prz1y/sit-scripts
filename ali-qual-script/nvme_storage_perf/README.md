@@ -77,10 +77,12 @@ Every step writes `<BASE_DIR>/state/<step>.done`; a rerun with `-b`
 skips completed steps. A later `-m single -b <multi-run-dir>` folds the
 single-disk suite into the same report.
 
-The `deploy_194.sh` driver is an example of the upload pipeline:
+The `deploy_194.sh` driver (now LF-only) is an example of the upload pipeline:
 strip CRLF -> upload via stdin -> remote `bash -n` / `py_compile` ->
-tmux launch. Host and password come from the environment
-(`SSH_HOST`, `SSHPASS`), never from the file.
+tmux launch (accepts optional positional `[mode]`, default `all`). Host and
+password come from the environment (`SSH_HOST`, `SSHPASS`), never from the file.
+Note: `mkdir -p $REMOTE_DIR` currently appears on line 30 after line 23 writes
+to `$REMOTE_DIR/$f`, so ensure `/root/ali_qual` exists beforehand.
 
 ### Environment overrides
 

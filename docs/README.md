@@ -6,4 +6,5 @@ The script catalog locates the current test packages. The sources index records 
 
 - [Script catalog by purpose](SCRIPT_CATALOG.md)
 - [Source and attribution index](SCRIPT_SOURCES.md)
+- [Linux CI workflow](../.github/workflows/linux-ci.yml) and [CI scripts guide](../.github/scripts/README.md)
 - [README maintenance instructions](../AGENTS.md)

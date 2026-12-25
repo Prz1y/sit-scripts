@@ -70,9 +70,11 @@ SKIP_WIPES=yes bash nvme_storage_perf.sh -m all           # 只跑正式轮
 每步落 `<BASE_DIR>/state/<step>.done`；`-b` 重跑自动跳过已完成步骤。
 多盘轮跑完后用 `-m single -b <多盘目录>` 可把单盘套件并入同一份报告。
 
-`deploy_194.sh` 是上传管线的示例：去 CRLF -> stdin 上传 -> 远端
-`bash -n` / `py_compile` -> tmux 启动。主机与密码从环境变量
-（`SSH_HOST`、`SSHPASS`）读取，不写入文件。
+`deploy_194.sh`（已统一为 LF 换行）是上传管线的示例：去 CRLF -> stdin 上传 ->
+远端 `bash -n` / `py_compile` -> tmux 启动（支持可选位置参数 `[mode]`，默认
+`all`）。主机与密码从环境变量（`SSH_HOST`、`SSHPASS`）读取，不写入文件。
+注意：脚本第 30 行才执行 `mkdir -p $REMOTE_DIR`，晚于第 23 行写入
+`$REMOTE_DIR/$f`，运行前请先确保远端 `/root/ali_qual` 目录已存在。
 
 ### 环境变量覆盖
 

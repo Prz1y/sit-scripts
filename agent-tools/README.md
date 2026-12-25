@@ -25,7 +25,7 @@ Run [create_codex_chat.py](create_codex_chat.py) from the Antigravity terminal o
 python C:/Users/Prz1y/Documents/GitHub/agent-tools/create_codex_chat.py --cwd 'D:/your-project' --title 'Review project status' --prompt 'Review the project and report the outstanding work.'
 ```
 
-`--cwd` defaults to the calling process's working directory. `--title` defaults to the first line of the prompt. Supply either `--prompt` or `--prompt-file <UTF-8 file>` for the first message. For very long instructions, place the details in a file and reference its absolute path with a shorter prompt to fit the Windows command-line limit.
+`--cwd` defaults to the calling process's working directory. `--title` defaults to the first line of the prompt (truncated to 70 characters). Supply either `--prompt` or `--prompt-file <UTF-8 file>` for the first message. For very long instructions, place the details in a file and reference its absolute path with a shorter prompt to fit the Windows command-line limit.
 
 Specify the model and reasoning effort for an individual conversation with `--model` and `--effort` (also accepted as `--reasoning-effort`). Omitted options use the Codex configuration.
 

@@ -54,6 +54,7 @@ tmux new-session -s pressure
 ```
 用法: mixed_pressure_7x24.sh {start|stop|status}
 ```
+（传 `--help` 会打印完整用法与参数默认值，并以退出码 `1` 退出，不执行任何测试操作；仓库内脚本已统一为 LF 换行。）
 
 | 命令 | 说明 |
 |---|---|
@@ -124,15 +125,15 @@ tmux new-session -s pressure
 
 ## 6. 配置文件范例
 
-### 范例 A — 正式 7x24H（本次 10.8.149.204 实际使用配置）
+### 范例 A — 正式 7x24H（模板配置，按 `<sut-ip>` 实际盘位调整）
 
 `mixed_pressure.conf`：
 
 ```bash
 # ===== mixed_pressure_7x24 正式压测配置 =====
 TOTAL_DURATION_SEC=604800              # 168h
-SYSTEM_DISKS="/dev/sda"                # 必须显式指定所有系统盘（204 系统盘为 sda，LVM）
-# FIO_DISKS 不指定 = 自动发现全部数据盘（204 = 12 块 NVMe）
+SYSTEM_DISKS="/dev/sda"                # 必须显式指定所有系统盘（示例系统盘为 sda，LVM）
+# FIO_DISKS 不指定 = 自动发现全部数据盘（示例为 12 块 NVMe）
 ALLOW_EXISTING_FS=true                 # 数据盘已有 ext4 分区时直接复用，不重新格式化
 ALLOW_AUTO_PREPARE=true                # 空白数据盘自动 wipefs+分区+mkfs.ext4（无人值守）
 FIO_VERSION_STRICT=false               # 主机 fio 3.42 != 用例要求 3.13，仅告警不退出

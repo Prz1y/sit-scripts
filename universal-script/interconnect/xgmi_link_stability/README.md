@@ -10,10 +10,10 @@ cpu 多node之间内存带宽压力测试
  
 |信息|适用范围|
 | ------------ | ------------ |
-|OS|CentOS RHEL FangDe|
+|OS|CentOS / RHEL / FangDe / Debian / Ubuntu / Fedora（系统日志自动兼容）|
 |平台| ALL  |
 |BIOS| A/S|
-|依赖环境|python3|
+|依赖环境|python3（`run.py` 需要 `SITLib/stressapptest-1.0.9.tar`，本仓库未随包附带，运行前需自行放置）|
 
 ### 2.工具版本：工具版本V2.2（修复版，基于 V2.1），包含软件工具版本如下表：
 |工具|版本|V2.x 是否调用|
@@ -59,7 +59,7 @@ cpu 多node之间内存带宽压力测试
 
 #### 日志说明：
 
-    - messages.log / dmesg.log：程序结束后收集的系统日志
+    - messages.log / dmesg.log：程序结束后收集的系统日志（`run.py` 与 `SITLib/black_white.py` 均按 `/var/log/messages` → `/var/log/syslog` → `journalctl --no-pager -o short-traditional` 顺序回退；`clear_log` 在 journald-only 系统上执行 `journalctl --rotate && journalctl --vacuum-time=1s`）
     - sel.log：ipmitool sel elist 输出
     - black.log：命中黑名单关键字的报错日志及解释（未命中白名单的剩余项）
     - white.log：命中白名单关键字、被豁免的报错日志

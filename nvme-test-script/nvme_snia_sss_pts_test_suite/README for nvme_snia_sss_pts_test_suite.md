@@ -1,4 +1,4 @@
-# nvme_cloud_qual_suite_chs - 使用说明书
+# nvme_snia_sss_pts_test_suite.sh (nvme_cloud_qual_suite_chs v3.0) - 使用说明书
 
 ## 概述
 
@@ -41,10 +41,10 @@ tar xzf fio-3.41.tar.gz && cd fio-fio-3.41/
 
 ```bash
 # 1. 编辑核心配置区（根据需要修改目标设备和测试参数）
-vim nvme_cloud_qual_suite_chs.sh
+vim nvme_snia_sss_pts_test_suite.sh
 
-# 2. 以 root 运行
-sudo bash nvme_cloud_qual_suite_chs.sh
+# 2. 以 root 运行（脚本头标识仍为 nvme_cloud_qual_suite_chs v3.0）
+sudo bash nvme_snia_sss_pts_test_suite.sh
 ```
 
 ## 核心配置参数
@@ -63,8 +63,8 @@ TEST_MODE="single"   # "single" = 单盘全矩阵 | "multi" = 多盘代表性组
 ### 目标设备
 
 ```bash
-# 单盘测试
-TARGET_DEVS=("/dev/nvme0n1")
+# 单盘测试（脚本当前默认 /dev/nvme1n1）
+TARGET_DEVS=("/dev/nvme1n1")
 
 # 多盘并发测试
 TARGET_DEVS=("/dev/nvme0n1" "/dev/nvme1n1" "/dev/nvme2n1")
@@ -149,7 +149,7 @@ MIX_IODEPTH=64                   # 混合读写队列深度
 
 2. 设备格式化 (nvme format)
    - 仅 flash/SSD 设备执行
-   - 需要 --force 确认
+   - 需在交互提示中输入大写 `ERASE` 确认（当前脚本无 `--force` 命令行参数）
 
 3. 测试前置采集
    - SMART 日志 (`nvme smart-log`)
@@ -223,7 +223,7 @@ NVME_TEST_20260514_134101/
 ## 后台运行
 
 ```bash
-nohup bash nvme_cloud_qual_suite_chs.sh > test.log 2>&1 &
+nohup bash nvme_snia_sss_pts_test_suite.sh > test.log 2>&1 &
 ```
 
 ## 进程监控
@@ -244,7 +244,7 @@ ls NVME_TEST_*/*.xlsx
 
 ## 安全机制
 
-1. **数据安全确认**：测试前强制交互式确认，需手动输入 `yes`。只有通过 `--force` 参数或管道输入 `echo yes |` 才能跳过。
+1. **数据安全确认**：测试前强制交互式确认，需手动输入大写 `ERASE`（当前脚本不支持 `--force` 命令行参数）。
 2. **格式化保护**：仅对 NVMe SSD（非 HDD）执行 `nvme format`。
 3. **信号处理**：`Ctrl+C` 或 `kill` 时自动清理所有 FIO 子进程。
 4. **设备锁定**：格式化阶段会检查设备是否已被其他 FIO 使用。

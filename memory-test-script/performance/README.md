@@ -6,7 +6,7 @@ Select a STREAM runner by platform/placement or select the MLC package for laten
 
 | Script or file | Purpose | Use |
 | --- | --- | --- |
-| [stream_30runs.sh](stream_30runs.sh) | Repeats a specified STREAM run and extracts bandwidth summaries. | `bash stream_30runs.sh <path-to-hygon-stream/run.sh> <output-dir>`. Set `N` for a different number of iterations. The default is 30. |
+| [stream_30runs.sh](stream_30runs.sh) | Repeats a specified STREAM `run.sh` (default `/root/hygon-stream/run.sh`) with a 900s per-run timeout and extracts Copy/Scale/Add/Triad summaries and averages. | `bash stream_30runs.sh [path-to-hygon-stream/run.sh] [output-dir]`. Defaults: `N=30`, output `<run.sh dir>/stream_result_<YYYYmmdd_HHMMSS>/` (`raw/run_XX.log` and `summary.txt`). |
 
 ## Subdirectories
 

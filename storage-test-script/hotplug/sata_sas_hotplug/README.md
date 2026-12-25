@@ -10,7 +10,7 @@ Read the attached guide for the on-site prompts and prerequisites. Use serial nu
 
 | Script or file | Purpose | Use |
 | --- | --- | --- |
-| [sata_sas_hotplug_test.sh](sata_sas_hotplug_test.sh) | Runs R048 without I/O or R049 with I/O. | `sudo bash sata_sas_hotplug_test.sh --help` lists options. Use `--case R048 --sns <serial-list>` or `--case R049 --sns <serial-list>` for the corresponding assigned case. |
+| [sata_sas_hotplug_test.sh](sata_sas_hotplug_test.sh) | Runs R048 without I/O or R049 with I/O. | `sudo bash sata_sas_hotplug_test.sh --help` lists options. Use `--case <noio|io|R048|R049> --sns <serial-list>` (or `--batch`, `--dryrun`, `--loops`, `--locate`/`--locate-once`, `--skip-setup`, `--p2-fio-size`, default `4G`, `--output`). Default output is `Test_Result_SATA_SAS_<case>_<timestamp>/`. |
 
 ## References
 

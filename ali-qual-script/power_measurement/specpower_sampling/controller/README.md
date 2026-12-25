@@ -6,8 +6,10 @@ Run the Windows launchers on the meter/controller laptop. The pull script runs f
 
 | Script or file | Purpose | Use |
 | --- | --- | --- |
-| [run_ptd_power.bat](run_ptd_power.bat) | Starts the PTDaemon-side meter capture. | Set the local PTDaemon installation and instrument connection, then run from the controller command prompt. |
-| [run_laptop_sampler.bat](run_laptop_sampler.bat) | Starts the laptop instrument sampler from Windows. | Keep it beside `laptop_sampler.py` and use a Python environment with its instrument dependencies. |
-| [laptop_sampler.py](laptop_sampler.py) | Samples external instrument readings on the laptop. | `python laptop_sampler.py --once` checks a single sample. `--interval <seconds>` controls continuous polling. |
-| [pull_results.sh](pull_results.sh) | Retrieves SUT BMC/NVMe CSVs and SPECPower artifacts. | Configure the authorized SUT and local destination, then `bash pull_results.sh` from WSL or Linux. |
-| [fill_template.py](fill_template.py) | Fills an energy-test workbook with the combined observations. | Supply `--template`, `--director`, `--bmc` and `--laptop` with their recorded files. `--nvme`, `--ptd` and `--out` identify optional inputs and output. |
+| [run_ptd_power.bat](run_ptd_power.bat) | Starts PTDaemon on the laptop (`ptd-windows-x86.exe -p 8888 -l ..\logs\ptd_power.csv 49 COM6` from `ptd_win\`). | Configure the local PTDaemon binary, meter ID, and serial port (default `COM6`), then run from Windows Command Prompt. |
+| [run_laptop_sampler.bat](run_laptop_sampler.bat) | Windows wrapper running `python laptop_sampler.py`. | Keep it beside `laptop_sampler.py` with `pyserial` installed. |
+| [laptop_sampler.py](laptop_sampler.py) | Polls Yokogawa WT310E (`COM6`, 9600 8N1) and PCsensor TEMPerX232 (`COM8`, 9600 8N1) into `logs/laptop_*.csv`. | `python laptop_sampler.py [--once] [--interval 3.0]`. |
+| [pull_results.sh](pull_results.sh) | Retrieves SUT `test59/logs/*.csv` and the newest `*.director.log` from `/home/SPECpower2008-1.10`. | Set `SSHPASS` and `TARGET_HOST` (optional `DEST`, default `./specpower_results`), then `bash pull_results.sh` from WSL/Linux (requires `sshpass`). |
+| [fill_template.py](fill_template.py) | Fills an energy-test XLSX template (copying it, leaving the original untouched) and prints per-level summary/verdict. | Requires `openpyxl`. Required flags: `--template`, `--director`, `--bmc`, `--laptop`. Optional: `--nvme`, `--ptd`, `--out`, `--sample-secs` (default `600`), `--rating` (default `1300.0`). |
+
+> Note: Check the `scp` quoting on `pull_results.sh:19` before running (`'root@"${TARGET_HOST}":...'` single-quotes `${TARGET_HOST}` and blocks expansion).

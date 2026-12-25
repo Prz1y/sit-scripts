@@ -6,7 +6,7 @@ Use the pressure workflow with the assigned namespace and monitoring tools, then
 
 | Script or file | Purpose | Use |
 | --- | --- | --- |
-| [nvme_fio_stress.sh](nvme_fio_stress.sh) | Runs the device stress workload and writes FIO output used by monitoring. | Review the target, workload and duration in the script before using it on the test host. |
+| [nvme_fio_stress.sh](nvme_fio_stress.sh) | Runs secure erase (`nvme format -s 1`), precondition and timed FIO stress while calling `./get_temp.sh` and `./get_speed.sh`. Clears dmesg, SEL and `/var/log/messages` (or `/var/log/syslog`), and saves logs (`messages.log` via `/var/log/messages` -> `/var/log/syslog` -> `journalctl -b --no-pager`). | From this directory run `sudo bash nvme_fio_stress.sh <nvmeDevName>` (e.g., `nvme0n1`). Destructive on the target device. |
 | [get_speed.sh](get_speed.sh) | Extracts throughput information for the plotting pipeline. | Run as the drawing guide directs against the matching FIO output. |
 | [get_temp.sh](get_temp.sh) | Samples or extracts drive temperature for the stress evidence. | Use the matching drive and result logs described by the drawing guide. |
 | [temp_format.sh](temp_format.sh) | Converts collected temperature data to the plotting format. | Run on the temperature logs using the drawing instructions. |

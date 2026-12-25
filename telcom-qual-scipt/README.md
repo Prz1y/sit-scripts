@@ -4,4 +4,4 @@
 |---|---|
 | NVMe SSD | [NVMESSD](NVMESSD/README.md) |
 | RAID、HDD 和 SATA SSD | [RAID-HDD](RAID-HDD/README.md) |
-| NIC | [NIC](NIC/) |
+| NIC | [NIC](NIC/README.md) |

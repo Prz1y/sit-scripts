@@ -1,12 +1,12 @@
 # NIC inventory and IRQ affinity
 
-Inventory provides PCI BDF, NUMA locality and address mapping. The IRQ helpers show and set the IRQ CPU lists where supported.
+Inventory prints PCI BDF, NUMA node, and first IPv4 address for each physical network interface. The IRQ helpers inspect and set IRQ CPU lists where supported.
 
 ## Files
 
 | Script or file | Purpose | Use |
 | --- | --- | --- |
-| [nic-info.sh](nic-info.sh) | Lists NIC PCI IDs, locality and IP addressing. | `bash nic-info.sh` on the Linux test host. Use the mapping to choose interfaces for the case. |
+| [nic-info.sh](nic-info.sh) | Read-only listing of physical NICs under `/sys/class/net` (excluding `lo`, requiring a `device` symlink). | `bash nic-info.sh` on the Linux test host. Prints `<iface>: BDF=<bdf>, NUMA=<numa>, IP=<ipv4>` to stdout using `ip -4 addr show` and PCRE `grep -oP`. |
 
 ## Subdirectories
 
