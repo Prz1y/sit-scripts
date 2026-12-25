@@ -1,0 +1,14 @@
+{
+  "inventory_time": "2026-11-06T14:48:01+08:00",
+  "cpu_model_verbatim": "Hygon C86-4G/H (OPN:7447N)",
+  "sockets": 2,
+  "cores_per_socket": 96,
+  "threads_per_core": 2,
+  "nic_name": "Mellanox ConnectX-6 Lx 25GE",
+  "pci_id": "15b3:101f",
+  "driver": "mlx5_core 25.01-0.6.0",
+  "firmware": "26.43.3608",
+  "dut_serial": "9800221307767056",
+  "peer_serial": "9800221307646720",
+  "usage": "Reference configuration only; verify live identity before reuse"
+}

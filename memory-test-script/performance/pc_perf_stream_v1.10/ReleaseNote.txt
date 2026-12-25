@@ -1,0 +1,48 @@
+Release Date：2025/8/7
+Release Version：V1.10
+Modify By liudy3
+1.多核测试部分在判断完CPU型号是否为4号CPU的条件后面，增加一个内存总容量是否小于40G的判断，若小于40G，执行stream.8编译参数；若大于等于40G，执行stream.2G编译参数
+
+
+
+Release Date：2024/7/5
+Release Version：V1.9
+Modify By sunyc1
+1、执行全核心测试模式时，增加hygon3号和4号CPU的判断，并执行相应的stream.*程序
+
+
+Release Date：2024/4/11
+Release Version：V1.8
+Modify By sunyc1
+1、修复launch_multi_test下可能未设置os.environ['OMP_NUM_THREADS']直接del导致执行失败的问题
+
+
+
+Release Date：2023/8/9
+Release Version：V1.4
+Modify By Li Deming
+1.变更编程语言为python3
+2.增加单核模式, 单node模式, 单socket模式
+
+
+Release Date：2023/9/22
+Release Version：V1.5
+Modify By Li Deming
+1、修正方德系统1dpc插法内存频率抓取信息错误
+2、修正内存理论值计算方法
+3、修改test_mode与-cm\nm\sm一致
+4、明确loop参数适用范围仅multi和single模式
+5、适配4路服务器配置  
+
+Release Date：2023/11/1
+Release Version：V1.6
+Modify By Li Deming
+增加一种stream测试模型，模型要求：
+1、当内存数量小于1DPC时，运行线程数指定为当前内存数量，对指定线程进行绑核测试，将线程绑定到内存所在Die的第一个core
+2、当内存数量大于1DPC时，运行线程数指定为1DPC的数量，将线程绑定到1DPC内存所在Die的第一个core
+3、变更stream可执行文件为每次重新编译的形式
+
+Release Date：2024/3/11
+Release Version：V1.7
+Modify By Lin yp
+1、变更multi模式中的stream.8工具为stream.2G

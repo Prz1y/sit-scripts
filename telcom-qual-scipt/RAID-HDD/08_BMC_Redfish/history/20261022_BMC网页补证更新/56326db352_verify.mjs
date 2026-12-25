@@ -1,0 +1,13 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {FileBlob,SpreadsheetFile} from '@oai/artifact-tool';
+const dir=path.dirname(fileURLToPath(import.meta.url));
+const wb=await SpreadsheetFile.importXlsx(await FileBlob.load(path.resolve('SAS卡RAID卡测试用例V1.0_20260624.xlsx')));
+const s=wb.worksheets.getItem('RAID卡测试用例');
+const changes=JSON.parse(await fs.readFile(path.join(dir,'changes.json'),'utf8'));
+for(const[c,v]of Object.entries(changes))if(s.getRange(c).values[0][0]!==v)throw Error('Mismatch '+c);
+if(s.getRange('G32:G34').values.map(x=>x[0]).join(',')!=='Pending,Pending,P')throw Error('Wrong verdicts');
+const im=await wb.render({sheetName:s.name,range:'G32:H34',scale:1,format:'png'});
+await fs.writeFile(path.join(dir,'final.png'),new Uint8Array(await im.arrayBuffer()));
+console.log('ORIGINAL_WORKBOOK_VERIFIED=4/4; verdicts Pending,Pending,P');

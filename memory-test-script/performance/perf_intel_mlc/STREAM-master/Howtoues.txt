@@ -1,0 +1,2 @@
+
+gcc -O -fopenmp -DSTREAM_ARRAY_SIZE=998400000 -mcmodel=medium stream.c -o stream_omp_400M

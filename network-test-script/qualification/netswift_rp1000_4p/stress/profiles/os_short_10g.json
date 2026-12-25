@@ -1,0 +1,173 @@
+{
+  "name": "RP1000_OS_only_short_probe_20261202",
+  "hosts": {
+    "dut": {
+      "address": "10.8.149.85",
+      "local": true,
+      "expected_serial": "202511261",
+      "management_interfaces": [
+        "ens1f3"
+      ],
+      "package": "/root/ops_scripts_20261202_wx10g/tools/stress"
+    },
+    "peer": {
+      "address": "10.8.149.176",
+      "expected_serial": "QMR805KC0006A",
+      "management_interfaces": [
+        "enp4s0f1u1u3"
+      ],
+      "package": "/root/ops_scripts_20261202_wx10g/tools/stress"
+    }
+  },
+  "ports": [
+    {
+      "id": "port1",
+      "nominal_gbps": 10,
+      "dut": {
+        "iface": "ens21f0",
+        "mac": "e0:e2:d1:05:ed:a0",
+        "address": "192.168.230.85/24",
+        "binding": {
+          "app_cpus": "48-49",
+          "irq_cpus": "56-59",
+          "mem_node": 3
+        },
+        "expected_bdf": "0000:c1:00.0",
+        "ipv6_address": "fd23:230::85/64"
+      },
+      "peer": {
+        "iface": "ens21f0",
+        "mac": "e0:e2:d1:05:ed:a2",
+        "address": "192.168.230.176/24",
+        "binding": {
+          "app_cpus": "48-49",
+          "irq_cpus": "56-59",
+          "mem_node": 3
+        },
+        "expected_bdf": "0000:c1:00.0",
+        "ipv6_address": "fd23:230::176/64"
+      }
+    },
+    {
+      "id": "port2",
+      "nominal_gbps": 10,
+      "dut": {
+        "iface": "ens21f1",
+        "mac": "e0:e2:d1:05:ed:a1",
+        "address": "192.168.231.85/24",
+        "binding": {
+          "app_cpus": "50-51",
+          "irq_cpus": "60-63",
+          "mem_node": 3
+        },
+        "expected_bdf": "0000:c1:00.1",
+        "ipv6_address": "fd23:231::85/64"
+      },
+      "peer": {
+        "iface": "ens21f1",
+        "mac": "e0:e2:d1:05:ed:a3",
+        "address": "192.168.231.176/24",
+        "binding": {
+          "app_cpus": "50-51",
+          "irq_cpus": "60-63",
+          "mem_node": 3
+        },
+        "expected_bdf": "0000:c1:00.1",
+        "ipv6_address": "fd23:231::176/64"
+      }
+    }
+  ],
+  "durations": {
+    "ib_seconds": 86400,
+    "ipv6_tcp_uni_seconds": 60
+  },
+  "smoke_seconds": 10,
+  "nominal_gbps": 10,
+  "minimum_ratio": 0.9,
+  "parallel_streams": 2,
+  "socket_window": "512k",
+  "iperf_binary": "/root/ops_scripts_20261202_wx10g/tools/stress/bin/iperf2",
+  "base_port": 23840,
+  "bond_members": [
+    [
+      0,
+      1
+    ]
+  ],
+  "bond_addresses": {
+    "dut": [
+      "192.168.240.85/24"
+    ],
+    "peer": [
+      "192.168.240.176/24"
+    ]
+  },
+  "bond_reference_gbps": {
+    "bond_mode1": 10,
+    "bond_mode2": 20,
+    "bond_mode4": 20,
+    "bond_mode6": 20
+  },
+  "tune": {
+    "irq": false
+  },
+  "storage_guard": {
+    "max_drop_ratio": 0.15,
+    "sustain_seconds": 15
+  },
+  "tuning_candidates": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "case_parallel_streams": {
+    "bond_mode2": 8,
+    "bond_mode4": 8,
+    "bond_mode6": 8
+  },
+  "mode2_xmit_hash_policy": "layer3+4",
+  "lacp_convergence_seconds": 45,
+  "backup_positions_by_mode": {
+    "bond_mode1": [
+      [
+        1
+      ]
+    ],
+    "bond_mode2": [
+      []
+    ],
+    "bond_mode4": [
+      []
+    ],
+    "bond_mode6": [
+      []
+    ]
+  },
+  "acceptance_rule": {
+    "source": "User instruction 2026-11-06",
+    "reference": "sum(member nominal rates) minus backup member rates",
+    "minimum_ratio": 0.9
+  },
+  "formal_blocked_cases": {
+    "ib": "No registered RDMA device/provider on either RP1000/txgbe endpoint."
+  },
+  "cases": [
+    "physical"
+  ],
+  "expected_ipv6_port_count": 2,
+  "remote_results_root": "/root/ops_scripts_20261202_wx10g/os_checks/bandwidth_raw",
+  "lock_path": "/root/ops_scripts_20261202_wx10g/stress_targets.lock",
+  "ipv6": {
+    "enabled": true,
+    "mtu": 9000,
+    "require_mlxlink": false,
+    "scoped_firewall": true,
+    "base_port": 24840,
+    "socket_window": "auto"
+  },
+  "scope": {
+    "bmc": "excluded by user 2026-12-02",
+    "long_runs": "deferred"
+  }
+}

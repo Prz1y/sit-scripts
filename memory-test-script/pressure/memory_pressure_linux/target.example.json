@@ -1,0 +1,5 @@
+{
+  "expected_serial": "REPLACE_WITH_SYSTEM_SERIAL",
+  "expected_memory_part": "REPLACE_WITH_DIMM_PART_NUMBER",
+  "expected_dimm_count": 0
+}

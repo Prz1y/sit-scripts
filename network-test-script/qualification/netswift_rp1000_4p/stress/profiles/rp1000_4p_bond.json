@@ -1,0 +1,295 @@
+{
+  "name": "RP1000_10GE_4P_BOND_STRESS_20261203",
+  "hosts": {
+    "dut": {
+      "address": "10.8.149.85",
+      "local": true,
+      "expected_serial": "202511261",
+      "management_interfaces": [
+        "ens1f3"
+      ],
+      "package": "/root/ops_scripts_20261202_wx10g/tools/bond_stress_4p"
+    },
+    "peer": {
+      "address": "10.8.149.176",
+      "expected_serial": "QMR805KC0006A",
+      "management_interfaces": [
+        "enp4s0f1u1u3"
+      ],
+      "package": "/root/ops_scripts_20261202_wx10g/tools/bond_stress_4p"
+    }
+  },
+  "ports": [
+    {
+      "id": "port1",
+      "nominal_gbps": 10,
+      "dut": {
+        "iface": "ens4f0",
+        "mac": "e0:e2:d1:05:ed:d0",
+        "address": "192.168.230.85/24",
+        "binding": {
+          "app_cpus": "4-7",
+          "irq_cpus": "12-13",
+          "mem_node": 0
+        },
+        "expected_bdf": "0000:01:00.0"
+      },
+      "peer": {
+        "iface": "ens11f0",
+        "mac": "e0:e2:d1:05:ee:3e",
+        "address": "192.168.230.176/24",
+        "binding": {
+          "app_cpus": "16-19",
+          "irq_cpus": "24-25",
+          "mem_node": 1
+        },
+        "expected_bdf": "0000:42:00.0"
+      }
+    },
+    {
+      "id": "port2",
+      "nominal_gbps": 10,
+      "dut": {
+        "iface": "ens4f1",
+        "mac": "e0:e2:d1:05:ed:d1",
+        "address": "192.168.231.85/24",
+        "binding": {
+          "app_cpus": "8-11",
+          "irq_cpus": "14-15",
+          "mem_node": 0
+        },
+        "expected_bdf": "0000:01:00.1"
+      },
+      "peer": {
+        "iface": "ens11f1",
+        "mac": "e0:e2:d1:05:ee:3f",
+        "address": "192.168.231.176/24",
+        "binding": {
+          "app_cpus": "20-23",
+          "irq_cpus": "26-27",
+          "mem_node": 1
+        },
+        "expected_bdf": "0000:42:00.1"
+      }
+    },
+    {
+      "id": "port3",
+      "nominal_gbps": 10,
+      "dut": {
+        "iface": "ens21f0",
+        "mac": "e0:e2:d1:05:ed:a0",
+        "address": "192.168.232.85/24",
+        "binding": {
+          "app_cpus": "52-55",
+          "irq_cpus": "60-61",
+          "mem_node": 3
+        },
+        "expected_bdf": "0000:c1:00.0"
+      },
+      "peer": {
+        "iface": "ens13f0",
+        "mac": "e0:e2:d1:05:ed:a2",
+        "address": "192.168.232.176/24",
+        "binding": {
+          "app_cpus": "32-35",
+          "irq_cpus": "40-41",
+          "mem_node": 2
+        },
+        "expected_bdf": "0000:81:00.0"
+      }
+    },
+    {
+      "id": "port4",
+      "nominal_gbps": 10,
+      "dut": {
+        "iface": "ens21f1",
+        "mac": "e0:e2:d1:05:ed:a1",
+        "address": "192.168.233.85/24",
+        "binding": {
+          "app_cpus": "56-59",
+          "irq_cpus": "62-63",
+          "mem_node": 3
+        },
+        "expected_bdf": "0000:c1:00.1"
+      },
+      "peer": {
+        "iface": "ens13f1",
+        "mac": "e0:e2:d1:05:ed:a3",
+        "address": "192.168.233.176/24",
+        "binding": {
+          "app_cpus": "36-39",
+          "irq_cpus": "42-43",
+          "mem_node": 2
+        },
+        "expected_bdf": "0000:81:00.1"
+      }
+    }
+  ],
+  "durations": {
+    "ib_seconds": null
+  },
+  "smoke_seconds": 30,
+  "nominal_gbps": 10,
+  "minimum_ratio": 0.9,
+  "parallel_streams": 4,
+  "socket_window": "512k",
+  "iperf_binary": "/root/ops_scripts_20261202_wx10g/tools/bond_stress_4p/bin/iperf2",
+  "base_port": 23840,
+  "bond_members": [
+    [
+      0,
+      2
+    ],
+    [
+      1,
+      3
+    ]
+  ],
+  "bond_addresses": {
+    "dut": [
+      "192.168.240.85/24",
+      "192.168.241.85/24"
+    ],
+    "peer": [
+      "192.168.240.176/24",
+      "192.168.241.176/24"
+    ]
+  },
+  "bond_reference_gbps": {
+    "bond_mode1": 10,
+    "bond_mode2": 20,
+    "bond_mode4": 20,
+    "bond_mode6": 20
+  },
+  "tune": {
+    "irq": false
+  },
+  "tuning_candidates": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "case_parallel_streams": {
+    "bond_mode1": 4,
+    "bond_mode2": 8,
+    "bond_mode4": 8,
+    "bond_mode6": 8
+  },
+  "mode6_ip_pairs": 16,
+  "mode6_streams_per_pair": 1,
+  "mode2_xmit_hash_policy": "layer3+4",
+  "lacp_convergence_seconds": 45,
+  "bond_binding_overrides": {
+    "bond_mode2": {
+      "dut": {
+        "bond0": {
+          "app_cpus": "4-7,52-55",
+          "irq_cpus": "12-13,60-61",
+          "mem_node": 0
+        },
+        "bond1": {
+          "app_cpus": "8-11,56-59",
+          "irq_cpus": "14-15,62-63",
+          "mem_node": 0
+        }
+      },
+      "peer": {
+        "bond0": {
+          "app_cpus": "16-19,32-35",
+          "irq_cpus": "24-25,40-41",
+          "mem_node": 1
+        },
+        "bond1": {
+          "app_cpus": "20-23,36-39",
+          "irq_cpus": "26-27,42-43",
+          "mem_node": 2
+        }
+      }
+    },
+    "bond_mode4": {
+      "dut": {
+        "bond0": {
+          "app_cpus": "4-7,52-55",
+          "irq_cpus": "12-13,60-61",
+          "mem_node": 0
+        },
+        "bond1": {
+          "app_cpus": "8-11,56-59",
+          "irq_cpus": "14-15,62-63",
+          "mem_node": 0
+        }
+      },
+      "peer": {
+        "bond0": {
+          "app_cpus": "16-19,32-35",
+          "irq_cpus": "24-25,40-41",
+          "mem_node": 1
+        },
+        "bond1": {
+          "app_cpus": "20-23,36-39",
+          "irq_cpus": "26-27,42-43",
+          "mem_node": 2
+        }
+      }
+    },
+    "bond_mode6": {
+      "dut": {
+        "bond0": {
+          "app_cpus": "4-7,52-55",
+          "irq_cpus": "12-13,60-61",
+          "mem_node": 0
+        },
+        "bond1": {
+          "app_cpus": "8-11,56-59",
+          "irq_cpus": "14-15,62-63",
+          "mem_node": 0
+        }
+      },
+      "peer": {
+        "bond0": {
+          "app_cpus": "16-19,32-35",
+          "irq_cpus": "24-25,40-41",
+          "mem_node": 1
+        },
+        "bond1": {
+          "app_cpus": "20-23,36-39",
+          "irq_cpus": "26-27,42-43",
+          "mem_node": 2
+        }
+      }
+    }
+  },
+  "backup_positions_by_mode": {
+    "bond_mode1": [
+      [
+        1
+      ],
+      [
+        0
+      ]
+    ],
+    "bond_mode2": [
+      [],
+      []
+    ],
+    "bond_mode4": [
+      [],
+      []
+    ],
+    "bond_mode6": [
+      [],
+      []
+    ]
+  },
+  "acceptance_rule": {
+    "source": "MH221 RP1000 10GE 4-port cross-card bond stress",
+    "reference": "sum(member nominal rates) minus sum(backup member nominal rates)",
+    "minimum_ratio": 0.9
+  },
+  "remote_results_root": "/root/ops_scripts_20261202_wx10g/bond_stress_4p_results/runs",
+  "lock_path": "/root/ops_scripts_20261202_wx10g/bond_stress_4p.lock",
+  "formal_blocked_cases": {
+    "ib": "WangXun RP1000 is 10GbE Ethernet without RDMA/IB hardware."
+  }
+}

@@ -1,0 +1,13 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {FileBlob,SpreadsheetFile} from '@oai/artifact-tool';
+const dir=path.dirname(fileURLToPath(import.meta.url));
+const wb=await SpreadsheetFile.importXlsx(await FileBlob.load(path.resolve('SAS卡RAID卡测试用例V1.0_20260624.xlsx')));
+const s=wb.worksheets.getItem('RAID卡测试用例');
+const c=JSON.parse(await fs.readFile(path.join(dir,'changes.json'),'utf8'));
+for(const[k,v]of Object.entries(c))if(s.getRange(k).values[0][0]!==v)throw Error('Mismatch '+k);
+if(s.getRange('G14').values[0][0]!=='P')throw Error('Wrong status');
+const im=await wb.render({sheetName:s.name,range:'G14:H14',scale:1,format:'png'});
+await fs.writeFile(path.join(dir,'final.png'),new Uint8Array(await im.arrayBuffer()));
+console.log('ORIGINAL_WORKBOOK_VERIFIED=2/2; G14=P');

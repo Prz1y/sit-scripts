@@ -8,25 +8,29 @@
 ## 目录结构
 
 ```
-/
-├── Memtester_Stress_Test_Linux_HE.sh   # memtester 恒定压测脚本（12h 默认）
-├── Stressapptest_Stress_Test_Linux.sh  # stressapptest 压测脚本（1.5h 默认）
-├── stream_30runs.sh                    # STREAM 30 次循环测试包装脚本
-├── hygon-stream/                       # STREAM 工具本体（海光官方 run.sh + 编译产物）
-│   ├── run.sh                          # 海光 STREAM 入口（自动识别平台/编译器/缓存）
-│   ├── opencc/  gcc/  lib/             # 编译产物与依赖库
-│   └── stream_30runs.sh                # 配套的 30 次循环脚本
-├── eccmem_12h_test.sh                  # eccmem 12h 循环压测脚本（用例 3/4）
-├── test_memscan.py                     # memscan 阶段验证脚本（绕过 memtester 直接调 mem_scan）
-├── common-all-all-server-hw-eccmem/    # eccmem 工具本体（深信服提供，含源码+编译产物）
-│   ├── run.py                          # eccmem 入口（memtester 阶段 + memscan 阶段）
-│   ├── Makefile                        # make install 一键安装（编译 kkmmap.ko + insmod + pip）
-│   ├── readme.md                       # 工具官方文档
-│   ├── kkmmap/  memscan/  libcommon/   # 内核模块源码 / Python 扫描实现 / 公共库
-│   ├── modules/                        # 编译产物（kkmmap.ko；memmap 缺失见注意事项）
-│   └── eccmem.conf                     # 配置（threshold=2, scan_time=1）
-└── 使用说明.md                         # 本文档
+memory-test-script/
+├── pressure/
+│   ├── Memtester_Stress_Test_Linux_HE.sh
+│   ├── Stressapptest_Stress_Test_Linux.sh
+│   └── memory_pressure_linux/
+├── performance/
+│   ├── stream_30runs.sh
+│   ├── hygon-stream/
+│   ├── pc_perf_stream_v1.10/
+│   └── perf_intel_mlc/
+├── ecc/
+│   ├── eccmem(Sangfor)_12h_test.sh
+│   ├── test_memscan.py
+│   ├── common-all-all-server-hw-eccmem/
+│   └── eccmem_memmap_notes.md
+├── qualification/
+│   ├── ctyun_ddr5_mem_suite/
+│   └── hygon_avl_memory/
+└── stability/
+    └── mem_reboot_v4.sh
 ```
+
+Use paths in local command examples from `memory-test-script/`. See the [script catalog](../docs/SCRIPT_CATALOG.md#memory) for other memory suites.
 
 ---
 
@@ -38,14 +42,14 @@
 ### 用法
 ```bash
 # 基本用法：X = 小时数
-./Memtester_Stress_Test_Linux_HE.sh 12          # 12 小时压测
-./Memtester_Stress_Test_Linux_HE.sh 0 5         # 5 分钟冒烟（自动切 5s 采样）
+./pressure/Memtester_Stress_Test_Linux_HE.sh 12          # 12 小时压测
+./pressure/Memtester_Stress_Test_Linux_HE.sh 0 5         # 5 分钟冒烟（自动切 5s 采样）
 
 # 可选环境变量（均有默认值）
-RESULT_DIR=/root/memtester_result ./Memtester_Stress_Test_Linux_HE.sh 12   # 指定结果目录
-SAMPLE_INTERVAL=300 ./Memtester_Stress_Test_Linux_HE.sh 12                  # 采样间隔(秒)，默认120
-CLEAR_SEL=0 ./Memtester_Stress_Test_Linux_HE.sh 12                          # 0=不清BMC SEL(默认1清空)
-IPMITOOL="ipmitool -I lanplus -H <BMC_IP> -U <user> -P <pass>" ./Memtester_Stress_Test_Linux_HE.sh 12  # 指定 BMC 连接
+RESULT_DIR=/root/memtester_result ./pressure/Memtester_Stress_Test_Linux_HE.sh 12   # 指定结果目录
+SAMPLE_INTERVAL=300 ./pressure/Memtester_Stress_Test_Linux_HE.sh 12                  # 采样间隔(秒)，默认120
+CLEAR_SEL=0 ./pressure/Memtester_Stress_Test_Linux_HE.sh 12                          # 0=不清BMC SEL(默认1清空)
+IPMITOOL="ipmitool -I lanplus -H <BMC_IP> -U <user> -P <pass>" ./pressure/Memtester_Stress_Test_Linux_HE.sh 12  # 指定 BMC 连接
 ```
 
 ### 前置条件
@@ -97,9 +101,9 @@ test_environment.log      环境信息（版本/核数/内存/参数）
 ### 用法
 ```bash
 # 需要 hygon-stream 目录（含 run.sh 和编译产物），在服务器上执行：
-./stream_30runs.sh                      # 默认 30 次，调用 /root/hygon-stream/run.sh
-./stream_30runs.sh /path/to/run.sh /path/to/outdir   # 自定义脚本和输出目录
-N=50 ./stream_30runs.sh                 # 用环境变量改次数
+./performance/stream_30runs.sh                      # 默认 30 次，调用 /root/hygon-stream/run.sh
+./performance/stream_30runs.sh /path/to/run.sh /path/to/outdir   # 自定义脚本和输出目录
+N=50 ./performance/stream_30runs.sh                 # 用环境变量改次数
 ```
 
 ### 结果文件（输出目录 stream_result_<时间戳>/）
@@ -139,16 +143,16 @@ tar xzf stressapptest-1.0.11.tar.gz && cd stressapptest-1.0.11
 ### 用法
 ```bash
 # 基本用法：<HOURS> [MINUTES]，小时支持小数
-./Stressapptest_Stress_Test_Linux.sh 1 30     # 1.5 小时（验收默认）
-./Stressapptest_Stress_Test_Linux.sh 0 1      # 1 分钟冒烟（自动切 5s 采样）
+./pressure/Stressapptest_Stress_Test_Linux.sh 1 30     # 1.5 小时（验收默认）
+./pressure/Stressapptest_Stress_Test_Linux.sh 0 1      # 1 分钟冒烟（自动切 5s 采样）
 
 # 可选环境变量（均有默认值）
-MEM_PCT=80 ./Stressapptest_Stress_Test_Linux.sh 1 30        # 测试内存百分比，默认 94
-SAMPLE_INTERVAL=300 ./Stressapptest_Stress_Test_Linux.sh 1 30  # 采样间隔(秒)，默认 60
-RESULT_DIR=/root/sat_result ./Stressapptest_Stress_Test_Linux.sh 1 30  # 指定结果目录
-CLEAR_SEL=0 ./Stressapptest_Stress_Test_Linux.sh 1 30       # 0=不清BMC SEL
-IPMITOOL="ipmitool -I lanplus -H <BMC_IP> -U <user> -P <pass>" ./Stressapptest_Stress_Test_Linux.sh 1 30  # 指定 BMC
-SAT_BIN=/path/to/stressapptest ./Stressapptest_Stress_Test_Linux.sh 1 30   # 自定义二进制
+MEM_PCT=80 ./pressure/Stressapptest_Stress_Test_Linux.sh 1 30        # 测试内存百分比，默认 94
+SAMPLE_INTERVAL=300 ./pressure/Stressapptest_Stress_Test_Linux.sh 1 30  # 采样间隔(秒)，默认 60
+RESULT_DIR=/root/sat_result ./pressure/Stressapptest_Stress_Test_Linux.sh 1 30  # 指定结果目录
+CLEAR_SEL=0 ./pressure/Stressapptest_Stress_Test_Linux.sh 1 30       # 0=不清BMC SEL
+IPMITOOL="ipmitool -I lanplus -H <BMC_IP> -U <user> -P <pass>" ./pressure/Stressapptest_Stress_Test_Linux.sh 1 30  # 指定 BMC
+SAT_BIN=/path/to/stressapptest ./pressure/Stressapptest_Stress_Test_Linux.sh 1 30   # 自定义二进制
 ```
 
 ### 测试前脚本自动做的事（不可逆，与 memtester 相同）
@@ -181,11 +185,11 @@ test_environment.log         环境信息（版本/核数/内存/参数）
 
 ---
 
-## 四、eccmem 循环压测（eccmem_12h_test.sh + common-all-all-server-hw-eccmem/）
+## 四、eccmem 循环压测（eccmem(Sangfor)_12h_test.sh + common-all-all-server-hw-eccmem/）
 
 ### 工具简介
 eccmem 是深信服提供的 ECC 内存扫描工具（Author: liyl11），运行分两个阶段：
-1. **memtester 阶段**：多进程 memtester 并行压测（工具自带 memtester 4.3.0 二进制）
+1. **memtester 阶段**：多进程 memtester 并行压测（当前归档提供 [memtester 4.3.0 源码包](pressure/memory_pressure_linux/tools/sources/memtester-4.3.0.tar.gz)，部署时准备编译后的程序）
 2. **memscan 阶段**：通过 kkmmap 内核模块直接 mmap 物理内存逐页读取，触发 ECC 检错。**该阶段由 Python 原生实现**（`scan_read_write_choose()`），不调用外部二进制，只要 `/dev/kkmmap` 设备存在即可运行
 
 测试用例（3/4）：
@@ -267,7 +271,7 @@ run.py 的 `--always` 参数默认 True（parser.py 中 default=True，注意与
 - messages 测试窗口无硬件错误；BMC SEL 无新增（1→1）
 
 ### 已知缺陷与注意（重要）
-1. **`modules/memmap` 二进制缺失**（工具交付缺陷）：git 仓库只有 kkmmap/memmap.c 源码，从未包含编译好的 memmap 二进制；作者 9 份运行日志也全部停在 memtester 阶段。**但经实测确认不影响默认使用**——memscan read 扫描是 Python 原生 mmap 实现，memmap 二进制仅在 WRITE_TEST=True 的写测试场景才被调用（默认 WRITE_TEST=False）。详细证据链见 eccmem_作者日志/eccmem缺memmap证据链.md
+1. **`modules/memmap` 二进制缺失**（工具交付缺陷）：git 仓库只有 kkmmap/memmap.c 源码，从未包含编译好的 memmap 二进制；作者 9 份运行日志也全部停在 memtester 阶段。**但经实测确认不影响默认使用**——memscan read 扫描是 Python 原生 mmap 实现，memmap 二进制仅在 WRITE_TEST=True 的写测试场景才被调用（默认 WRITE_TEST=False）。详细证据链见 [memmap 取证记录](ecc/eccmem_memmap_notes.md)
 2. **`killall -9 python3` 会误杀系统进程**：脚本按用例字面要求执行 killall -9 python3，会连带杀掉系统 pcp 监控代理（pmdanfsclient.python）。实测 12h 后 pmcd 服务自动恢复（systemctl is-active pmcd = active）；若未自动恢复执行 `systemctl restart pmcd`
 3. **remain 取模 bug（无害噪音）**：memtester_malloc.py 中 `remain = mem_free % p_num` 取模当余数，每次多起一个 2B~127B 的 memtester 进程必然报 `bytes < pagesize 4096` ERROR（作者日志同样存在），不影响主流程
 4. **`--always` 无法用命令行关闭**：argparse `type=bool` 的坑导致 `--always False` 会被解析成 True（bool("False")==True），如需限时运行只能用 `--runtime=N` 或由测试脚本控制 killall
@@ -279,7 +283,7 @@ run.py 的 `--always` 参数默认 True（parser.py 中 default=True，注意与
 
 ```bash
 # 1. 上传脚本（规避 scp 中文路径编码，用 cat 通道）
-wsl bash -c 'SSHPASS="<服务器密码>" sshpass -e ssh root@<IP> "cat > /root/memtester/Memtester_Stress_Test_Linux_HE.sh"' < Memtester_Stress_Test_Linux_HE.sh
+wsl bash -c 'SSHPASS="<服务器密码>" sshpass -e ssh root@<IP> "cat > /root/memtester/Memtester_Stress_Test_Linux_HE.sh"' < pressure/Memtester_Stress_Test_Linux_HE.sh
 
 # 2. 语法校验
 ssh root@<IP> 'bash -n /root/memtester/Memtester_Stress_Test_Linux_HE.sh && echo OK'
@@ -292,12 +296,12 @@ ssh root@<IP> 'tmux new -s mem12h "cd /root/memtester && ./Memtester_Stress_Test
 # 查看进度：tmux attach -t mem12h（退出用 Ctrl+B 再按 D，不中断测试）
 ```
 
-上传 STREAM 工具同理（整个 hygon-stream 目录），注意 run.sh 内使用相对路径，**必须在 hygon-stream 目录内运行**（stream_30runs.sh 已自动 cd）。
+上传 STREAM 工具同理（整个 [performance/hygon-stream](performance/hygon-stream/) 目录），注意 run.sh 内使用相对路径，**必须在 hygon-stream 目录内运行**（stream_30runs.sh 已自动 cd）。
 
 eccmem 部署（12h 压测用例）：
 ```bash
 # 1. 上传测试脚本
-wsl bash -c 'SSHPASS="<服务器密码>" sshpass -e ssh root@<IP> "cat > /root/eccmem_test/eccmem_12h_test.sh"' < eccmem_12h_test.sh
+wsl bash -c 'SSHPASS="<服务器密码>" sshpass -e ssh root@<IP> "cat > /root/eccmem_test/eccmem_12h_test.sh"' < "ecc/eccmem(Sangfor)_12h_test.sh"
 
 # 2. 语法校验
 ssh root@<IP> 'bash -n /root/eccmem_test/eccmem_12h_test.sh && echo OK'

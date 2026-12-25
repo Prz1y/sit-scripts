@@ -1,0 +1,326 @@
+{
+  "name": "CX6_Lx_25G_20261106",
+  "hosts": {
+    "dut": {
+      "address": "10.8.149.193",
+      "local": true,
+      "expected_serial": "9800221307767056",
+      "management_interfaces": [
+        "ens3f1"
+      ],
+      "package": "/root/ops_scripts_20261106_nic_stress/resilient_20261118"
+    },
+    "peer": {
+      "address": "10.8.149.134",
+      "expected_serial": "9800221307646720",
+      "management_interfaces": [
+        "ens3f1"
+      ],
+      "package": "/root/ops_scripts_20261106_nic_stress/resilient_20261118"
+    }
+  },
+  "ports": [
+    {
+      "id": "port1",
+      "dut": {
+        "iface": "ens2f0np0",
+        "mac": "90:e3:17:0a:70:da",
+        "address": "192.168.230.193/24",
+        "binding": {
+          "app_cpus": "4-7",
+          "irq_cpus": "12-13",
+          "mem_node": 0
+        },
+        "rdma": {
+          "device": "mlx5_0",
+          "port": 1,
+          "gid": 3
+        },
+        "expected_bdf": "0000:01:00.0"
+      },
+      "peer": {
+        "iface": "ens2f0np0",
+        "mac": "38:25:f3:89:17:42",
+        "address": "192.168.230.134/24",
+        "binding": {
+          "app_cpus": "4-7",
+          "irq_cpus": "12-13",
+          "mem_node": 0
+        },
+        "rdma": {
+          "device": "mlx5_0",
+          "port": 1,
+          "gid": 3
+        },
+        "expected_bdf": "0000:01:00.0"
+      }
+    },
+    {
+      "id": "port2",
+      "dut": {
+        "iface": "ens2f1np1",
+        "mac": "90:e3:17:0a:70:db",
+        "address": "192.168.231.193/24",
+        "binding": {
+          "app_cpus": "8-11",
+          "irq_cpus": "14-15",
+          "mem_node": 0
+        },
+        "rdma": {
+          "device": "mlx5_1",
+          "port": 1,
+          "gid": 3
+        },
+        "expected_bdf": "0000:01:00.1"
+      },
+      "peer": {
+        "iface": "ens2f1np1",
+        "mac": "38:25:f3:89:17:43",
+        "address": "192.168.231.134/24",
+        "binding": {
+          "app_cpus": "8-11",
+          "irq_cpus": "14-15",
+          "mem_node": 0
+        },
+        "rdma": {
+          "device": "mlx5_1",
+          "port": 1,
+          "gid": 3
+        },
+        "expected_bdf": "0000:01:00.1"
+      }
+    },
+    {
+      "id": "port3",
+      "dut": {
+        "iface": "ens5f0np0",
+        "mac": "90:e3:17:0f:00:f2",
+        "address": "192.168.232.193/24",
+        "binding": {
+          "app_cpus": "180-183",
+          "irq_cpus": "188-189",
+          "mem_node": 11
+        },
+        "rdma": {
+          "device": "mlx5_2",
+          "port": 1,
+          "gid": 3
+        },
+        "expected_bdf": "0000:95:00.0"
+      },
+      "peer": {
+        "iface": "ens5f0np0",
+        "mac": "90:e3:17:0a:6e:9a",
+        "address": "192.168.232.134/24",
+        "binding": {
+          "app_cpus": "180-183",
+          "irq_cpus": "188-189",
+          "mem_node": 11
+        },
+        "rdma": {
+          "device": "mlx5_2",
+          "port": 1,
+          "gid": 3
+        },
+        "expected_bdf": "0000:95:00.0"
+      }
+    },
+    {
+      "id": "port4",
+      "dut": {
+        "iface": "ens5f1np1",
+        "mac": "90:e3:17:0f:00:f3",
+        "address": "192.168.233.193/24",
+        "binding": {
+          "app_cpus": "184-187",
+          "irq_cpus": "190-191",
+          "mem_node": 11
+        },
+        "rdma": {
+          "device": "mlx5_3",
+          "port": 1,
+          "gid": 3
+        },
+        "expected_bdf": "0000:95:00.1"
+      },
+      "peer": {
+        "iface": "ens5f1np1",
+        "mac": "90:e3:17:0a:6e:9b",
+        "address": "192.168.233.134/24",
+        "binding": {
+          "app_cpus": "184-187",
+          "irq_cpus": "190-191",
+          "mem_node": 11
+        },
+        "rdma": {
+          "device": "mlx5_3",
+          "port": 1,
+          "gid": 3
+        },
+        "expected_bdf": "0000:95:00.1"
+      }
+    }
+  ],
+  "durations": {
+    "ib_seconds": 86400
+  },
+  "smoke_seconds": 30,
+  "nominal_gbps": 25,
+  "minimum_ratio": 0.9,
+  "parallel_streams": 4,
+  "socket_window": "512k",
+  "iperf_binary": "/root/ops_scripts_20261106_nic_stress/bin/iperf2",
+  "base_port": 23840,
+  "bond_members": [
+    [
+      0,
+      2
+    ],
+    [
+      1,
+      3
+    ]
+  ],
+  "bond_addresses": {
+    "dut": [
+      "192.168.240.193/24",
+      "192.168.241.193/24"
+    ],
+    "peer": [
+      "192.168.240.134/24",
+      "192.168.241.134/24"
+    ]
+  },
+  "bond_reference_gbps": {
+    "bond_mode1": 25,
+    "bond_mode2": 50,
+    "bond_mode4": 50,
+    "bond_mode6": 50
+  },
+  "tune": {
+    "irq": false
+  },
+  "tuning_candidates": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "case_parallel_streams": {
+    "bond_mode2": 16,
+    "bond_mode4": 16,
+    "bond_mode6": 8
+  },
+  "mode2_xmit_hash_policy": "layer3+4",
+  "lacp_convergence_seconds": 45,
+  "bond_binding_overrides": {
+    "bond_mode2": {
+      "dut": {
+        "bond0": {
+          "app_cpus": "4-7,180-183",
+          "irq_cpus": "12-13,188-189",
+          "mem_node": 0
+        },
+        "bond1": {
+          "app_cpus": "8-11,184-187",
+          "irq_cpus": "14-15,190-191",
+          "mem_node": 0
+        }
+      },
+      "peer": {
+        "bond0": {
+          "app_cpus": "4-7,180-183",
+          "irq_cpus": "12-13,188-189",
+          "mem_node": 0
+        },
+        "bond1": {
+          "app_cpus": "8-11,184-187",
+          "irq_cpus": "14-15,190-191",
+          "mem_node": 0
+        }
+      }
+    },
+    "bond_mode4": {
+      "dut": {
+        "bond0": {
+          "app_cpus": "4-7,180-183",
+          "irq_cpus": "12-13,188-189",
+          "mem_node": 0
+        },
+        "bond1": {
+          "app_cpus": "8-11,184-187",
+          "irq_cpus": "14-15,190-191",
+          "mem_node": 0
+        }
+      },
+      "peer": {
+        "bond0": {
+          "app_cpus": "4-7,180-183",
+          "irq_cpus": "12-13,188-189",
+          "mem_node": 0
+        },
+        "bond1": {
+          "app_cpus": "8-11,184-187",
+          "irq_cpus": "14-15,190-191",
+          "mem_node": 0
+        }
+      }
+    },
+    "bond_mode6": {
+      "dut": {
+        "bond0": {
+          "app_cpus": "4-7,180-183",
+          "irq_cpus": "12-13,188-189",
+          "mem_node": 0
+        },
+        "bond1": {
+          "app_cpus": "8-11,184-187",
+          "irq_cpus": "14-15,190-191",
+          "mem_node": 0
+        }
+      },
+      "peer": {
+        "bond0": {
+          "app_cpus": "4-7,180-183",
+          "irq_cpus": "12-13,188-189",
+          "mem_node": 0
+        },
+        "bond1": {
+          "app_cpus": "8-11,184-187",
+          "irq_cpus": "14-15,190-191",
+          "mem_node": 0
+        }
+      }
+    }
+  },
+  "backup_positions_by_mode": {
+    "bond_mode1": [
+      [
+        1
+      ],
+      [
+        0
+      ]
+    ],
+    "bond_mode2": [
+      [],
+      []
+    ],
+    "bond_mode4": [
+      [],
+      []
+    ],
+    "bond_mode6": [
+      [],
+      []
+    ]
+  },
+  "acceptance_rule": {
+    "source": "User instruction 2026-11-06",
+    "reference": "sum(member nominal rates) minus sum(backup member nominal rates)",
+    "minimum_ratio": 0.9
+  },
+  "formal_blocked_cases": {},
+  "control_poll_seconds": 10,
+  "control_retry_seconds": 10
+}

@@ -88,15 +88,21 @@ from datetime import datetime
 
 logger = logging.getLogger("kdump_test")
 logger.setLevel(logging.INFO)
-logger.handlers.clear()
 logger.propagate = False
-_log_format = logging.Formatter("%(asctime)s [%(levelname)s] %(message)s")
-_stream_handler = logging.StreamHandler(sys.stdout)
-_stream_handler.setFormatter(_log_format)
-_file_handler = logging.FileHandler("kdump_test.log", encoding="utf-8")
-_file_handler.setFormatter(_log_format)
-logger.addHandler(_stream_handler)
-logger.addHandler(_file_handler)
+
+
+def configure_logging(log_file="kdump_test.log"):
+    """Initialize stdout and file logging handlers (called after argument parsing)."""
+    for handler in list(logger.handlers):
+        logger.removeHandler(handler)
+        handler.close()
+    log_format = logging.Formatter("%(asctime)s [%(levelname)s] %(message)s")
+    stream_handler = logging.StreamHandler(sys.stdout)
+    stream_handler.setFormatter(log_format)
+    file_handler = logging.FileHandler(log_file, encoding="utf-8")
+    file_handler.setFormatter(log_format)
+    logger.addHandler(stream_handler)
+    logger.addHandler(file_handler)
 
 
 class KdumpAutoTest:
@@ -717,6 +723,7 @@ def main():
                         help="跳过环境配置（Step 1-4），仅执行 crash 和验证")
 
     args = parser.parse_args()
+    configure_logging()
 
     for ip_value, label in ((args.sut_ip, "sut-ip"), (args.bmc_ip, "bmc-ip")):
         try:

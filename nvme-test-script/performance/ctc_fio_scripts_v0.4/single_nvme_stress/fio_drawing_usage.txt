@@ -1,0 +1,4 @@
+1. install gnuplot
+   # yum install gnuplot
+2. use fio_generate_plots <logname> to generate svg files
+   # fio_generate_plots <logname>

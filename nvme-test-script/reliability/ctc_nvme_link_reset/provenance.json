@@ -1,0 +1,21 @@
+{
+  "recorded_date": "2026-11-09",
+  "sources": [
+    {
+      "path": "D:\\working2\\9月\\中国电信天翼云海光JDM项目CTC NVMe硬盘兼容性测试\\复用脚本_紫金大普202606\\02_独立上下电\\nvme_power_cycle_test.sh",
+      "sha256": "4a7a25a1647654a05db62f3ef9da7f33ea3a2be6613b3bf2572a4816cbdde8d4"
+    },
+    {
+      "path": "D:\\working2\\9月\\中国电信天翼云海光JDM项目CTC NVMe硬盘兼容性测试\\工具包_热插拔与指示灯\\nvme_hotplug_unified_v2.sh",
+      "sha256": "892c3e48fc4db1183b88b45aeeb48af0ffa10c311b92d867d64747bd7574ad83"
+    },
+    {
+      "path": "D:\\working2\\2026\\2月\\天翼云-紫金\\其他\\tools\\TestList\\Nvme_Power_on_off_Stress.py",
+      "sha256": "d1db5ed67a632807f36f72db1f4b072ae2090ef03dc3e0c9a3406e41ae318914"
+    }
+  ],
+  "reused_function": "slot_power_write",
+  "reused_function_sha256": "5479fbba5f9e3f1c1255ea55e0bb20247b8d2df6e71e6ccc9e18b4bb664495a8",
+  "formal_rounds": 500,
+  "originals_modified": false
+}

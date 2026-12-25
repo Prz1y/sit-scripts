@@ -174,3 +174,13 @@ NVME_ALI_QUAL_<ts>/
   field name, not by version.
 - fio 3.13 on Alibaba Cloud Linux 3 / glibc >= 2.30 needs a gettid guard
   and gcc10 needs -fcommon to build.
+
+## Repository usage
+
+### Files
+
+| Script or file | Purpose | Use |
+| --- | --- | --- |
+| [nvme_storage_perf.sh](nvme_storage_perf.sh) | Runs the single/multi-device FIO and NUMA test modes. | Set the test drives and FIO settings, then use the documented `-m single`, `-m multi`, `-m all` or `-m report` modes. Report mode uses `-b <result-dir>`. |
+| [perf_report.py](perf_report.py) | Parses the captured FIO data and renders XLSX reports. | Use the `parse` and `build` subcommands described above or the main runner's report mode. Install openpyxl for XLSX output. |
+| [deploy_194.sh](deploy_194.sh) | Deployment wrapper for the recorded Alibaba test host. | Review its host and destination variables before invoking it on an authorized controller. Run the benchmark independently from the SUT afterward. |

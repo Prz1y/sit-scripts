@@ -134,16 +134,35 @@ run_cmd() {
     echo "------------------------------------------------------"
 }
 
+install_pkg() {
+    local pkg="$1"
+    if command -v apt-get &> /dev/null; then
+        if [ "${APT_UPDATED:-0}" -eq 0 ]; then
+            apt-get update -y || return 1
+            APT_UPDATED=1
+        fi
+        apt-get install -y "$pkg"
+    elif command -v dnf &> /dev/null; then
+        dnf install -y "$pkg"
+    elif command -v yum &> /dev/null; then
+        yum install epel-release -y &>/dev/null || true
+        yum install "$pkg" -y
+    else
+        echo "未找到受支持的包管理器 (apt-get/dnf/yum)，请手动安装: $pkg" >&2
+        return 1
+    fi
+}
+
 check_env() {
-    for pkg in iperf numactl pciutils; do
-        if ! command -v "$pkg" &> /dev/null; then
-            yum install epel-release -y &>/dev/null
-            yum install "$pkg" -y
+    local entry cmd pkg
+    local APT_UPDATED=0
+    for entry in "iperf:iperf" "numactl:numactl" "lspci:pciutils" "ib_write_bw:perftest"; do
+        cmd="${entry%%:*}"
+        pkg="${entry##*:}"
+        if ! command -v "$cmd" &> /dev/null; then
+            install_pkg "$pkg" || return 1
         fi
     done
-    if ! command -v ib_write_bw &> /dev/null; then
-        yum install perftest -y
-    fi
 }
 
 setup_ip() {

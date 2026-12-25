@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export LC_ALL=C
+
+kit=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+stream="$kit/hygon-stream/opencc/opencc-multi-640373721"
+mapfile -t cpus < <(lscpu --online --parse=CPU,CORE,SOCKET,NODE |
+    awk -F, '$1 ~ /^[0-9]+$/ && !seen[$3 ":" $2]++ {print $1}')
+(( ${#cpus[@]} > 0 )) || { echo "No online physical cores found" >&2; exit 2; }
+
+export OMP_NUM_THREADS="${#cpus[@]}"
+export OMP_DYNAMIC=FALSE
+export O64_OMP_AFFINITY_MAP="${cpus[*]}"
+export LD_LIBRARY_PATH="$kit/hygon-stream/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+printf 'STREAM executable: %s\n' "$stream"
+printf 'OMP_NUM_THREADS: %s\n' "$OMP_NUM_THREADS"
+printf 'O64_OMP_AFFINITY_MAP: %s\n' "$O64_OMP_AFFINITY_MAP"
+printf 'NUMA allocation policy: local\n'
+if [[ ${1:-} == --show-placement && $# -eq 1 ]]; then
+    exit 0
+fi
+if (( $# != 0 )); then
+    echo 'Usage: run-avl-stream [--show-placement]' >&2
+    exit 2
+fi
+exec "$kit/bin/numactl" --localalloc "$stream"

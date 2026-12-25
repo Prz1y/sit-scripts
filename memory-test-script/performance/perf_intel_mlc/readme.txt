@@ -1,0 +1,1 @@
+yum install -y numactl dmidecode util-linux gawk make tar coreutils

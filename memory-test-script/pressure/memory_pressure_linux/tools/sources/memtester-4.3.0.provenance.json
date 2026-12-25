@@ -1,0 +1,10 @@
+{
+  "version": "4.3.0",
+  "upstream_source": "https://pyropus.ca/software/memtester/old-versions/memtester-4.3.0.tar.gz",
+  "retrieved_from": "https://repository.timesys.com/buildsources/m/memtester/memtester-4.3.0/memtester-4.3.0.tar.gz",
+  "sha256_reference": "https://raw.githubusercontent.com/openembedded/meta-openembedded/morty/meta-oe/recipes-benchmark/memtester/memtester_4.3.0.bb",
+  "sha256": "f9dfe2fd737c38fad6535bbab327da9a21f7ce4ea6f18c7b3339adef6bf5fd88",
+  "bytes": 22113,
+  "retrieved_at": "2026-11-25T09:56:34+08:00",
+  "license": "GPL-2.0 per included COPYING and the referenced recipe"
+}

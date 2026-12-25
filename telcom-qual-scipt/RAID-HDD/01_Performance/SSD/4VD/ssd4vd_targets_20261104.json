@@ -1,0 +1,200 @@
+{
+  "machine_serial": "QMR805KC0006A",
+  "card_serial": "P02010060AS14347",
+  "os_disk": "/dev/sdc",
+  "os_serial": "VDF25020800A002642",
+  "targets": [
+    {
+      "vd": 0,
+      "raid": "RAID1",
+      "slots": [
+        4,
+        5
+      ],
+      "device": "/dev/sda",
+      "serial": "00065f6df5931b772020202044494152",
+      "size_bytes": 479559942144,
+      "naa": "22ff000155a91b42",
+      "members": [
+        {
+          "controller": 1,
+          "enclosure": 65,
+          "slot": 4,
+          "serial": "QCQH370600561",
+          "wwn": "53A5A27370170370",
+          "model": "FORESEE RSYE3856N-480G",
+          "firmware": "SC000044",
+          "before": "UGood"
+        },
+        {
+          "controller": 1,
+          "enclosure": 65,
+          "slot": 5,
+          "serial": "QCQH370600185",
+          "wwn": "53A5A2737017000F",
+          "model": "FORESEE RSYE3856N-480G",
+          "firmware": "SC000044",
+          "before": "UGood"
+        }
+      ]
+    },
+    {
+      "vd": 1,
+      "raid": "RAID5",
+      "slots": [
+        6,
+        7,
+        8,
+        9
+      ],
+      "device": "/dev/sdb",
+      "serial": "00065f6df59f207c2020202044494152",
+      "size_bytes": 1438679826432,
+      "naa": "2245000155aa316a",
+      "members": [
+        {
+          "controller": 1,
+          "enclosure": 65,
+          "slot": 6,
+          "serial": "QCQH370600835",
+          "wwn": "53A5A2737017030C",
+          "model": "FORESEE RSYE3856N-480G",
+          "firmware": "SC000044",
+          "before": "UGood"
+        },
+        {
+          "controller": 1,
+          "enclosure": 65,
+          "slot": 7,
+          "serial": "QCQH370600374",
+          "wwn": "53A5A2737017014E",
+          "model": "FORESEE RSYE3856N-480G",
+          "firmware": "SC000044",
+          "before": "UGood"
+        },
+        {
+          "controller": 1,
+          "enclosure": 65,
+          "slot": 8,
+          "serial": "QCQH370600446",
+          "wwn": "53A5A2737017019A",
+          "model": "FORESEE RSYE3856N-480G",
+          "firmware": "SC000044",
+          "before": "UGood"
+        },
+        {
+          "controller": 1,
+          "enclosure": 65,
+          "slot": 9,
+          "serial": "QCQH370601015",
+          "wwn": "53A5A273701703AA",
+          "model": "FORESEE RSYE3856N-480G",
+          "firmware": "SC000044",
+          "before": "UGood"
+        }
+      ]
+    },
+    {
+      "vd": 2,
+      "raid": "RAID10",
+      "slots": [
+        10,
+        11,
+        12,
+        13
+      ],
+      "device": "/dev/sdd",
+      "serial": "00065f6df5a994d82020202044494152",
+      "size_bytes": 959119884288,
+      "naa": "22350001552a1274",
+      "members": [
+        {
+          "controller": 1,
+          "enclosure": 65,
+          "slot": 10,
+          "serial": "QCQH370600430",
+          "wwn": "53A5A2737017018B",
+          "model": "FORESEE RSYE3856N-480G",
+          "firmware": "SC000044",
+          "before": "UGood"
+        },
+        {
+          "controller": 1,
+          "enclosure": 65,
+          "slot": 11,
+          "serial": "QCQH370600992",
+          "wwn": "53A5A2737017039B",
+          "model": "FORESEE RSYE3856N-480G",
+          "firmware": "SC000044",
+          "before": "UGood"
+        },
+        {
+          "controller": 1,
+          "enclosure": 65,
+          "slot": 12,
+          "serial": "QCQH370600580",
+          "wwn": "53A5A2737017037F",
+          "model": "FORESEE RSYE3856N-480G",
+          "firmware": "SC000044",
+          "before": "UGood"
+        },
+        {
+          "controller": 1,
+          "enclosure": 65,
+          "slot": 13,
+          "serial": "QCQH370600689",
+          "wwn": "53A5A27370170231",
+          "model": "FORESEE RSYE3856N-480G",
+          "firmware": "SC000044",
+          "before": "UGood"
+        }
+      ]
+    },
+    {
+      "vd": 3,
+      "raid": "RAID0",
+      "slots": [
+        14,
+        15
+      ],
+      "device": "/dev/sde",
+      "serial": "00065f6df5b3779e2020202044494152",
+      "size_bytes": 959119884288,
+      "naa": "22fe0001556104c9",
+      "members": [
+        {
+          "controller": 1,
+          "enclosure": 65,
+          "slot": 14,
+          "serial": "QCQH370600988",
+          "wwn": "53A5A273701703BE",
+          "model": "FORESEE RSYE3856N-480G",
+          "firmware": "SC000044",
+          "before": "UGood"
+        },
+        {
+          "controller": 1,
+          "enclosure": 65,
+          "slot": 15,
+          "serial": "QCQH370600494",
+          "wwn": "53A5A273701701CE",
+          "model": "FORESEE RSYE3856N-480G",
+          "firmware": "SC000044",
+          "before": "UGood"
+        }
+      ]
+    }
+  ],
+  "preconditioning": false,
+  "user_instruction": "4 VD concurrent RAID test, no prefill",
+  "autobgi_original": {
+    "0": "Off",
+    "1": "On",
+    "2": "Off",
+    "3": "On"
+  },
+  "autobgi_changed": [
+    1
+  ],
+  "setup_dir": "/root/raidprof/ssd4vd_setup_20261104_150818"
+}

@@ -1,0 +1,38 @@
+{
+  "stability": [
+    ["randread", 1, 16, 16, "12h"],  
+    ["randwrite", 1, 16, 16, "12h"],
+    [ "randrw", 1, 16, 16, "6d", 30]
+  ],
+  "performance": [
+    [ "randwrite", [ 1 ], [ 1 ], [4, 128, 512] ],
+    [ "randread",[ 1 ], [1 ], [4,128,512 ] ],
+    [ "randwrite", [4,8 ], [8 ], [4,128,512 ] ],
+    [ "randread", [4,8 ], [8 ], [4,128,512 ] ],
+    [ "randrw", [1 ], [4 ], [16 ], [10, 50, 90 ] ]
+  ],
+  "warm_up": {
+    "job_name": ["global", "seq_write", "random_write"],
+    "random_write": {
+      "rw": "randwrite",
+      "iodepth": "128",
+      "filename": "",
+      "runtime": "8h"
+    },
+    "global": {
+      "time_based": "1",
+      "bs": "128k",
+      "direct": "1",
+      "group_reporting": "1",
+      "numjobs": "1",
+      "ioengine": "libaio",
+      "size": ""
+    },
+    "seq_write": {
+      "loops": "3",
+      "rw": "write",
+      "filename": "",
+      "numjobs": "1"
+    }
+  }
+}

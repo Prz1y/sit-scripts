@@ -1,0 +1,1 @@
+yum install -y numactl numactl-devel gcc make gawk util-linux

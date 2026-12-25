@@ -1,0 +1,17 @@
+15002953056 7.68T
+12502467936 6.4T
+7501476528 3.84T
+6251233968 3.2T
+1562824368 800G
+781412184 400G
+
+sudo nvme detach-ns /dev/nvme0 -n 1
+
+sudo nvme delete-ns /dev/nvme0 -n 1 
+
+sudo nvme create-ns /dev/nvme0 -s 15002953056 -c 15002953056 -f 0
+
+sudo nvme create-ns /dev/nvme0 -s 12502467936 -c 12502467936 -f 0
+
+sudo nvme attach-ns /dev/nvme0 -n 1 -c 1
+

@@ -1,0 +1,224 @@
+{
+  "name": "IPV6_4P_20261203_0906",
+  "hosts": {
+    "dut": {
+      "address": "10.8.149.85",
+      "local": true,
+      "expected_serial": "202511261",
+      "management_interfaces": [
+        "ens1f3"
+      ],
+      "package": "/root/ops_scripts_20261202_wx10g/tools/stress"
+    },
+    "peer": {
+      "address": "10.8.149.176",
+      "expected_serial": "QMR805KC0006A",
+      "management_interfaces": [
+        "enp4s0f1u1u3"
+      ],
+      "package": "/root/ops_scripts_20261202_wx10g/tools/stress"
+    }
+  },
+  "ports": [
+    {
+      "id": "port1",
+      "nominal_gbps": 10,
+      "dut": {
+        "iface": "ens4f0",
+        "mac": "e0:e2:d1:05:ed:d0",
+        "address": "192.168.230.85/24",
+        "expected_bdf": "0000:01:00.0",
+        "ipv6_address": "fd23:230::85/64",
+        "binding": {
+          "app_cpus": "0,1",
+          "irq_cpus": "8,9,10,11",
+          "mem_node": 0
+        }
+      },
+      "peer": {
+        "iface": "ens11f0",
+        "mac": "e0:e2:d1:05:ee:3e",
+        "address": "192.168.230.176/24",
+        "expected_bdf": "0000:42:00.0",
+        "ipv6_address": "fd23:230::176/64",
+        "binding": {
+          "app_cpus": "16,17",
+          "irq_cpus": "24,25,26,27",
+          "mem_node": 1
+        }
+      }
+    },
+    {
+      "id": "port2",
+      "nominal_gbps": 10,
+      "dut": {
+        "iface": "ens4f1",
+        "mac": "e0:e2:d1:05:ed:d1",
+        "address": "192.168.231.85/24",
+        "expected_bdf": "0000:01:00.1",
+        "ipv6_address": "fd23:231::85/64",
+        "binding": {
+          "app_cpus": "2,3",
+          "irq_cpus": "12,13,14,15",
+          "mem_node": 0
+        }
+      },
+      "peer": {
+        "iface": "ens11f1",
+        "mac": "e0:e2:d1:05:ee:3f",
+        "address": "192.168.231.176/24",
+        "expected_bdf": "0000:42:00.1",
+        "ipv6_address": "fd23:231::176/64",
+        "binding": {
+          "app_cpus": "18,19",
+          "irq_cpus": "28,29,30,31",
+          "mem_node": 1
+        }
+      }
+    },
+    {
+      "id": "port3",
+      "nominal_gbps": 10,
+      "dut": {
+        "iface": "ens21f0",
+        "mac": "e0:e2:d1:05:ed:a0",
+        "address": "192.168.232.85/24",
+        "expected_bdf": "0000:c1:00.0",
+        "ipv6_address": "fd23:232::85/64",
+        "binding": {
+          "app_cpus": "48,49",
+          "irq_cpus": "56,57,58,59",
+          "mem_node": 3
+        }
+      },
+      "peer": {
+        "iface": "ens13f0",
+        "mac": "e0:e2:d1:05:ed:a2",
+        "address": "192.168.232.176/24",
+        "expected_bdf": "0000:81:00.0",
+        "ipv6_address": "fd23:232::176/64",
+        "binding": {
+          "app_cpus": "32,33",
+          "irq_cpus": "40,41,42,43",
+          "mem_node": 2
+        }
+      }
+    },
+    {
+      "id": "port4",
+      "nominal_gbps": 10,
+      "dut": {
+        "iface": "ens21f1",
+        "mac": "e0:e2:d1:05:ed:a1",
+        "address": "192.168.233.85/24",
+        "expected_bdf": "0000:c1:00.1",
+        "ipv6_address": "fd23:233::85/64",
+        "binding": {
+          "app_cpus": "50,51",
+          "irq_cpus": "60,61,62,63",
+          "mem_node": 3
+        }
+      },
+      "peer": {
+        "iface": "ens13f1",
+        "mac": "e0:e2:d1:05:ed:a3",
+        "address": "192.168.233.176/24",
+        "expected_bdf": "0000:81:00.1",
+        "ipv6_address": "fd23:233::176/64",
+        "binding": {
+          "app_cpus": "34,35",
+          "irq_cpus": "44,45,46,47",
+          "mem_node": 2
+        }
+      }
+    }
+  ],
+  "durations": {
+    "ipv6_tcp_uni_seconds": 60
+  },
+  "smoke_seconds": 30,
+  "nominal_gbps": 10,
+  "minimum_ratio": 0.9,
+  "parallel_streams": 2,
+  "socket_window": "512k",
+  "iperf_binary": "/root/ops_scripts_20261202_wx10g/tools/stress/bin/iperf2",
+  "base_port": 23840,
+  "bond_members": [
+    [
+      0,
+      1
+    ]
+  ],
+  "bond_addresses": {
+    "dut": [
+      "192.168.240.85/24"
+    ],
+    "peer": [
+      "192.168.240.176/24"
+    ]
+  },
+  "bond_reference_gbps": {
+    "bond_mode1": 10,
+    "bond_mode2": 20,
+    "bond_mode4": 20,
+    "bond_mode6": 20
+  },
+  "tune": {
+    "irq": true
+  },
+  "storage_guard": {
+    "max_drop_ratio": 0.15,
+    "sustain_seconds": 15
+  },
+  "tuning_candidates": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "case_parallel_streams": {
+    "bond_mode2": 8,
+    "bond_mode4": 8,
+    "bond_mode6": 8
+  },
+  "mode2_xmit_hash_policy": "layer3+4",
+  "lacp_convergence_seconds": 45,
+  "backup_positions_by_mode": {
+    "bond_mode1": [
+      [
+        1
+      ]
+    ],
+    "bond_mode2": [
+      []
+    ],
+    "bond_mode4": [
+      []
+    ],
+    "bond_mode6": [
+      []
+    ]
+  },
+  "acceptance_rule": {
+    "source": "User instruction 2026-11-06",
+    "reference": "sum(member nominal rates) minus backup member rates",
+    "minimum_ratio": 0.9
+  },
+  "formal_blocked_cases": {
+    "ib": "No registered RDMA device/provider on either RP1000/txgbe endpoint."
+  },
+  "cases": [
+    "ipv6_tcp_uni"
+  ],
+  "expected_ipv6_port_count": 4,
+  "remote_results_root": "/root/ops_scripts_20261202_wx10g/four_port_short/IPV6_4P_20261203_0906/ipv6/runs",
+  "lock_path": "/root/ops_scripts_20261202_wx10g/four_port_short/ipv6_four_port.lock",
+  "ipv6": {
+    "enabled": true,
+    "mtu": 9000,
+    "require_mlxlink": false,
+    "scoped_firewall": true,
+    "base_port": 24840,
+    "socket_window": "auto"
+  }
+}

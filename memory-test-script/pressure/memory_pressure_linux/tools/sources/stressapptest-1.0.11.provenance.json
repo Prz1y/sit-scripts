@@ -1,0 +1,14 @@
+{
+  "source_url": "https://codeload.github.com/stressapptest/stressapptest/tar.gz/refs/tags/v1.0.11",
+  "final_url": "https://codeload.github.com/stressapptest/stressapptest/tar.gz/refs/tags/v1.0.11",
+  "release_url": "https://github.com/stressapptest/stressapptest/releases/tag/v1.0.11",
+  "downloaded_at": "2026-11-18T15:34:15.772156+08:00",
+  "bytes": 230797,
+  "sha256": "91b6eefe49718a8c7c4de6e2bd81144db7b5612aeadb24e00e142d54fe9281cf",
+  "version_evidence": [
+    "AC_INIT([stressapptest], [1.0.11_autoconf], [opensource@google.com])"
+  ],
+  "members": 49,
+  "configure_included": true,
+  "compiled": "NOT_BUILT"
+}

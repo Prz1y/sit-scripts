@@ -1,0 +1,22 @@
+{
+    "type": "stability",
+    "run": true,
+    "generate": true,
+    "cpu-core": 40,
+    "mem":  128,
+    "debug-mode": false,
+    "fio_source_dir": "../tools/fio",
+    "libaio_source_dir": "../tools/libaio",
+    "performance" : "../tests/performance",
+    "stability" : "../tests/stability",
+    "offline": true,
+    "result_dir": "../results/stability",
+    "baseline_dir": "../baseline/",
+    "exec_cmp": false,
+    "output_csv_file" : "fio_results.csv",
+    "gunplot": "../tools/gunplot",
+    "smartmontools" :"../tools/smartmontools",
+    "e2fsprogs": "../tools/e2fsprogs",
+    "warm_up_ssd": true,
+    "warm_up_task": ""
+}

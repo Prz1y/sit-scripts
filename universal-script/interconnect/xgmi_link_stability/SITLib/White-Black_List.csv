@@ -1,0 +1,632 @@
+ 序号,Test Tool,L,Related to Device,Related to OS service,OS Message/MCE Log/Syslog/Dmesg(Original statement),Key Words(可区分报错日志),White List,Black List,Solution(白名单增加厂商说明链接),Repeat,Test Lab,Reporter,,,,,,,,,,,,,,,,,
+1,N/A,通用平台,磁盘,N/A,sda2: WRITE SAME failed. Manually zeroing.,WRITE SAME failed Manually zeroing,sda2: WRITE SAME failed. Manually zeroing,N/A,该消息是警告，表明物理存储设备报告支持WRITE_SAME命令，但尝试使用该命令失败。这通常是由设备内的错误或配置错误引起的。该消息无害。当WRITE_SAME失败时，内核将退回到其他替代方案。,,,,,,,,,,,,,,,,,,,,
+2,N/A,通用平台,内核,N/A,<module_name>: module verification failed: signature and/or required key missing - tainting kernel,module verification failed signature  required key missing tainting,module verification failed: signature and/or required key missing - tainting kernel,N/A,在RHEL 7中，任何无法通过内核系统密钥环中的公共密钥进行身份验证的内核模块都会污染内核。这可能是因为模块未签名或找不到所需的公钥。即使模块已成功加载，也会生成这些消息。当使用由Red Hat以外的供应商提供的驱动程序模块时，这种消息是预期的，并不表示问题。,,,,,,,,,,,,,,,,,,,,
+3,N/A,通用平台,磁盘,N/A,"EXT4-fs error (device sda3): ext4_mb_generate_buddy:757: group 1968, block bitmap and bg descriptor inconsistent: 24534 vs 24530 free clusters",EXT4-fs error device ext4_mb_generate_buddy group,N/A,"EXT4-fs error (device sda3): ext4_mb_generate_buddy:757: group 1968, block bitmap and bg descriptor inconsistent: 24534 vs 24530 free clusters","文件系统损坏，通常是由存储硬件问题引起的，需要修复文件系统：
+1、执行e2image -r /dev/sda - | bzip2 > sda.e2i.bz2
+2、执行e2fsck -fp /dev/<device>修复文件系统（若报错盘为系统盘，无法直接修复。需重新安装系统到另一块磁盘sdb上，然后在/dev/sdb系统下执行修复操作）
+3、手动执行fsck /dev/sda3，修复成功。",,,,,,,,,,,,,,,,,,,,
+4,N/A,通用平台,Pcie设备,N/A,pci system error (SERR) for reason a0 on cpu 0,pci system error SERR for reason on cpu,pci system error (SERR) for reason a0 on cpu 0,N/A,"报错时dmesg没有Parity error或IO check error等记录，对OS没有影响
+RHEL官网看到有类似问题的回复:kernel received a non-critical NMI but all registered handlers for it said""no, I don't care about that""",,,,,,,,,,,,,,,,,,,,
+5,N/A,通用平台,USB,N/A,"usb x-x: device descriptor read/64, error -110(error -71)",usb device descriptor error -110 error -71,N/A,"usb x-x: device descriptor read/64, error -110(error -71)","主机USB端口为USB设备供电，如果主机上的USB端口未发送足够的功率（例如，主机上的USB 1.1和设备上所需的USB 2.0），则该设备将无法运行；-71错误可能表示协议故障，电源问题或IO错误之一，但通常这些问题是与电源有关的问题。
+",,,,,,,,,,,,,,,,,,,,
+6,N/A,通用平台,N/A,X server,gnome-settings-daemon: Fatal IO error 11 (Resource temporarily unavailable) on X server :0,gnome-settings-daemon Fatal IO error 11 Resource temporarily unavailabl X server,gnome-settings-daemon: Fatal IO error 11 (Resource temporarily unavailable) on X server :0,N/A,"此问题为系统软件问题，与HW无关，不影响系统使用，Redhat的错误库里面有此错误的说明：https://bugzilla.redhat.com/show_bug.cgi?id=1301711 [ ^ ]
+",,,,,,,,,,,,,,,,,,,,
+7,N/A,通用平台,IB卡,N/A,kernel: amifldrv_mod: module verification failed: signature and/or required key missing - tainting kernel,amifldrv_mod module verification failed signature required key missing tainting kernel, tainting kernel,N/A,Mellanox已作说明，无法彻底消除，这是由底层架构决定，该日志报错不影响客户对IB卡的使用。,,,,,,,,,,,,,,,,,,,,
+8,N/A,通用平台,N/A,daemon,rngd: Failed to init entropy source 0: Hardware RNG Device,rngd Failed to init entropy source Hardware RNG Device,rngd: Failed to init entropy source 0,N/A,"这个报错信息是正常的，当没有Hardware RNG检测到的时候会报出。并且可以通过-q参数来屏蔽这个报错信息。具体步骤如下：
+1.安装最新的rng-tools:rng-tools-6.3.1-2.el7.x86_64.rpm
+2、更新/etc/systemd/system/multi-user.target.wants/rngd.service文件将 “ExecStart=/sbin/rngd -f” 改成 “ExecStart=/sbin/rngd -q”
+3、重新加载配置#systemctl daemon-reload
+4、重启服务器，查看报错信息。",,,,,,,,,,,,,,,,,,,,
+9,N/A,通用平台,N/A,daemon,rngd: Failed to init entropy source 1: TPM RNG Device,rngd Failed to init entropy source TPM RNG Device,rngd: Failed to init entropy source 1,N/A,"这个报错信息是正常的，当没有Hardware RNG检测到的时候会报出。并且可以通过-q参数来屏蔽这个报错信息。具体步骤如下：
+1.安装最新的rng-tools:rng-tools-6.3.1-2.el7.x86_64.rpm
+2、更新/etc/systemd/system/multi-user.target.wants/rngd.service文件将 “ExecStart=/sbin/rngd -f” 改成 “ExecStart=/sbin/rngd -q”
+3、重新加载配置#systemctl daemon-reload
+4、重启服务器，查看报错信息。",,,,,,,,,,,,,,,,,,,,
+10,DC,通用平台,ACPI,N/A,"ACPI Error: Gpe0Block - 32-bit FADT register is too long (32 bytes, 256 bits) to convert to GAS struct - 255 bits max, truncating (20130517/tbfadt-202)","ACPI Error Gpe0Block 32-bit FADT register is too long to convert to GAS struct bits max, truncating ",N/A,"ACPI Error: Gpe0Block - 32-bit FADT register is too long (32 bytes, 256 bits) to convert to GAS struct - 255 bits max, truncating (20130517/tbfadt-202)","This ACPI error is harmless and just a cosmetic issue
+OS更新到kernel3.16之后不再有这个错误信息。
+",,,,,,,,,,,,,,,,,,,,
+11,N/A,通用平台,N/A,TSC,kernel: Fast TSC calibration failed,kernel Fast TSC calibration failed,Fast TSC calibration failed,N/A,内核可以将CPU上的TSC用作快速的“时间源”。此消息表示由于某种原因校准失败。如果出现此消息，系统将通过其他方式完成校准。可以安全地忽略此消息,,,,,,,,,,,,,,,,,,,,
+12,N/A,通用平台,N/A,N/A,microcode：failed to load file amd-ucode/microcode_amd_fam17h.bin,microcode failed to load file amd-ucode microcode_amd_fam17h.bin,N/A,microcode：failed to load file amd-ucode/microcode_amd_fam17h.bin,microcode”报错，由于硬件(处理器)太新，系统kernel不能完全调用新处理器的微指令集，可以忽略，验证RHEL7.4系统不会出现此报错,,,,,,,,,,,,,,,,,,,,
+13,N/A,通用平台,N/A,N/A,ioapic: probe of 0000:<pci-address> failed with error -22,ioapic probe of pci-address failed with error -22,ioapic,N/A,"此警告是由ioapic code迁移到device code引起的,无害，可安全忽略",,,,,,,,,,,,,,,,,,,,
+14,N/A,通用平台,N/A,N/A,Error parsing PCC subspaces from PCCT,Error parsing PCC subspaces from PCCT,Error parsing PCC subspaces from PCCT,N/A,"该报错不影响系统使用，可忽略
+读取PCCT（平台通信通道表）的acpi_pcc_probe（）假定唯一有效的PCCT是包含以下两种类型之一的子表的PCCT：ACPI_PCCT_TYPE_HW_REDUCED_SUBSPACE或ACPI_PCCT_TYPE_HW_REDUCED_TYPE2；当找不到这些类型的子表时，无论是否存在任何其他子表类型，都将报告上述错误。
+https://access.redhat.com/solutions/3434581",,,,,,,,,,,,,,,,,,,,
+15,N/A,通用平台,N/A,N/A,BAR 13: failed to assign [io size 0x1000],BAR 13 failed to assign io size,BAR 13: failed to assign [io size 0x1000],N/A,"BAR13对应brideg的IO base/limit,从purley这一代起，每个CPU有6个stack，并且这些stack平分64k IO space,导致IO资源分配不足，目前的配置是每个stack单元最多分配4K IO资源，每个Stack IIO包含4个root port，BAR13为NVME port且支持hotplug，当port hotplug打开后，bios会为每个root port预留一些资源，包括为每个root port分配至少4K IO资源，当前BAR13已经没有IO资源可用会导致报error信息；NVME ssd不需要IO空间资源，只需要Memory空间资源，即使不分配IO资源给上游bridge，也不会影响NVME ssd正常工作",,,,,,,,,,,,,,,,,,,,
+16,Reboot,通用平台,ACPI,N/A,hardware_error_devices PNP0C33:00: hash matches,hardware_error_devices PNP0C33:00 hash matches,hardware_error_devices PNP0C33:00: hash matches,N/A,这不是硬件问题，而是ACPI硬件错误设备（PNP0C33）驱动程序信息，该驱动程序支持硬件错误设备（PNP0C33），该硬件错误设备用于报告通过SCI通知的某些硬件错误。,,,,,,,,,,,,,,,,,,,,
+17,N/A,通用平台,N/A,N/A,"virbr0: starting userspace STP failed, starting kernel STP",virbr0 starting userspace STP failed starting kernel STP,"virbr0: starting userspace STP failed, starting kernel STP",N/A,此错误消息无害。内核正在尝试将用户空间派生到exec / sbin / bridge-stp，但是RHEL尚未打包它或任何其他rstp用户空间实现。这将导致exec失败，内核退回到完全能够处理STP的内核实现中。 ,,,,,,,,,,,,,,,,,,,,
+18,N/A,通用平台,N/A,N/A,ACPI _SDD failed (AE 0x5),ACPI _SDD failed AE 0x5,N/A,ACPI _SDD failed (AE 0x5),"系统libata内核错误无法获取ATA ACPI信息
+升级kernel到2.6.32-573.el6或更高版本以解决此问题。",,,,,,,,,,,,,,,,,,,,
+19,N/A,通用平台,N/A,N/A,xhci_hcd 0000:00:14.0: Setup ERROR: setup context command for slot 3.,xhci_hcd Setup ERROR setup context command for slot ,N/A,,,,,,,,,,,,,,,,,,,,,,
+20,N/A,通用平台,N/A,N/A,loading out-of-tree module taints kernel.,loading out-of-tree module taints kernel,N/A,loading out-of-tree module taints kernel.,"该问题是由于打了第三方模块QAT驱动程序，该驱动程序不被RHEL认证，导致Linux内核被污染。可移除该模块后，不会出现该报错。也可以手动签名模块，要手动签名模块，请使用以下工具中提供的脚本/签名文件工具Linux内核源代码树。该脚本需要4个参数：
+1.哈希算法（例如sha256）2.私钥文件名或PKCS＃11 URI
+3.公用密钥文件名
+4.要签名的内核模块
+以下是签名内核模块的示例：
+scripts / sign-file sha512 kernel-signkey.priv \
+        kernel-signkey.x509 module.ko
+生成密钥并签名模块的步骤。
+https://unix.stackexchange.com/questions/74022/sign-a-module-after-kernel-compilation [ ^ ]",,,,,,,,,,,,,,,,,,,,
+21,N/A,通用平台,N/A,kdump,kdumpctl: cat: write error: Broken pipe,kdumpctl cat write error Broken pipe,kdumpctl: cat: write error: Broken pipe,N/A,该消息将是无害的。内核崩溃时检查kdump服务是否可以保存vmcore文件。当kdumpctl执行mkdumprd为崩溃内核执行（重新）构建initramfs映像时，将输出该消息。,,,,,,,,,,,,,,,,,,,,
+22,N/A,通用平台,N/A,N/A,"localhost kernel: [drm:drm_edid_block_valid [drm]] *ERROR* EDID checksum is invalid, remainder is 54",kernel drm drm_edid_block_valid drm ERROR EDID checksum is invalid  remainder is,N/A,EDID checksum is invalid,"视频模式设置已移入内核。这意味着对硬件特定的时钟速率和视频卡上的寄存器的编程在内核中进行，而不是在X Windows系统启动时进行。在某些卡上，这无法正常工作。添加nomodeset参数指示内核在引导过程中使用BIOS视频模式，并在X Windows系统启动时加载视频驱动程序。
+通过执行以下步骤可解决：
+1、/etc/default/grub中增加GRUB_CMDLINE_LINUX=""console=ttyS0,115200n8 console=tty0 nomodeset""并删除rhgb quiet；
+2、输入“grub2-mkconfig -o /boot/grub2/grub.cfg”命令
+3、reboot,重启OS",,,,,,,,,,,,,,,,,,,,
+23,N/A,通用平台,N/A,x2apic,"x2apic not enabled, IRQ remapping init failed.",x2apic not enabled IRQ remapping init failed,x2apic not enabled,N/A,这是一条信息性消息，并不表示存在问题，只是不使用x2apic，可以将参数（nox2apic）添加到/boot/grub/grub.conf文件中，并使用修改后的参数重启进入内核版本可解决该报错,,,,,,,,,,,,,,,,,,,,
+24,N/A,通用平台,N/A,N/A,"[sda] Failed to get completion for aborted cmd ffff88022dfad7c0
+aborting cmd failed:ffff88022dfad7c0",Failed to get completion for aborted cmd aborting cmd failed,N/A,aborting cmd failed:ffff88022dfad7c0,"日志中出现以下错误表明，发给VMware虚拟磁盘的SCSI，IO命令sda在超时后无法完成，因此触发了错误处理线程。作为错误处理过程的一部分，驱动程序首先尝试中止超时的命令，从而导致aborting cmd错误：通过以下内核更新针对RHEL 6.x和7.x版本发布了此错误的修复程序：
+RHEL 6.9 内核-2.6.32-696.el6
+RHEL 7.4 内核-3.10 .0-693.el7",,,,,,,,,,,,,,,,,,,,
+25,memtester,通用平台,AEP,N/A,nfit ACPI0012:00: nmem0 flags: flush_fail,nfit ACPI nmem flags flush_fail,N/A,nfit ACPI0012:00: nmem0 flags: flush_fail,"intel回复说这个是acpi的正常行为，不是报错。原文如下：after debugging linux kernel parse ACPI NFIT table to get this bit, you can refer to ACPI spec for detailed information, in a short word that if this bit set it means last power state is dirty state, just like ac removed.this is normal behavior defined by ACPI spec",,,,,,,,,,,,,,,,,,,,
+26,N/A,通用平台,N/A,N/A,mcelog: failed to prefill DIMM database from DMI data,mcelog failed to prefill DIMM database from DMI data,mcelog: failed to prefill DIMM database from DMI data,N/A,"这是一个无害的警告信息
+This is a harmless warning message.  The DIMM database prefill relies on a specific non-standard format of the DIMMs in the DMI BIOS tables. If this format is not used by the BIOS, mcelog will only discover DIMMs as they get their first error (if the CPU reports DIMMs in machine check errors). Please understand for the most part, mcelog should be ignored.",,,,,,,,,,,,,,,,,,,,
+27,N/A,通用平台,网卡,N/A,mlx5_0: failed to create QPib_srpt srpt_add_one(mlx5_0) failed.,mlx5_0 failed to create QPib_srpt srpt_add_one failed,N/A,mlx5_0: failed to create QPib_srpt srpt_add_one(mlx5_0) failed.,系统下无Mellanox 网卡驱动导致出现此报错，官网下载最新Mellanox网卡驱动更新即可,,,,,,,,,,,,,,,,,,,,
+28,DC,通用平台,IB卡,N/A,error : virPCIGetHeaderType:3115 : internal error: Unknown PCI header type '127',virPCIGetHeaderType internal error Unknown PCI header type,N/A,error : virPCIGetHeaderType:3115 : internal error: Unknown PCI header type '127',根据 Bugzilla 信息，相关问题已在 kernel-3.10.0-957.el7 （RHEL7.6的内核版本）或更高版本内核中解决（已验证RHEL 7.6无此问题出现）,,,,,,,,,,,,,,,,,,,,
+29,Reboot,通用平台,网卡,N/A,kernel: i40e 0000:5e:00.1: failed to get phy cap ,kernel i40e failed to get phy cap ,N/A,kernel: i40e 0000:5e:00.1: failed to get phy cap ,该报错与卡的固件版本相关，正常的X710固件版本为6.01,,,,,,,,,,,,,,,,,,,,
+30,N/A,通用平台,USB,N/A,"usb usb2-port1: cannot disable (err = -32)
+xhci_hcd 0000:04:00.3: Cannot set link state.",usb cannot disable xhci_hcd Cannot set link state,N/A,"usb error
+xhci_hcd error","该问题是UAS驱动的兼容性导致的，将UAS改为usb-storage之后验证没有问题。
+1. lsusb查看转接器的ID，比如：2109:0711;
+2. 在/etc/modprobe.d/下创建ignore_uas.conf设置文件，内容为：
+   options usb-storage quirks=2109:0711:u
+3. reboot重启
+对于类似usb报错，redhat给出的回复是可安全忽略",,,,,,,,,,,,,,,,,,,,
+31,Reboot,通用平台,网卡,N/A,localhost kernel: Request for unknown module key 'Mellanox Technologies signing key: 61feb074fc7292f958419386ffdd9d5ca999e403' err -11,kernel Request for unknown module key Mellanox Technologies signing key err -11,mlx_compat: module verification failed: signature and/or required key missing - tainting kernel,N/A,该日志Mellanox已做说明，无法彻底消除，这是由底层架构决定的。且该日志对客户对IB卡的使用无任何影响,,,,,,,,,,,,,,,,,,,,
+32,Reboot,通用平台,网卡,N/A,"
+localhost kernel: mlx_compat: loading out-of-tree module taints kernel.",kernel mlx_compat loading out-of-tree module taints kernel,mlx_compat: module verification failed: signature and/or required key missing - tainting kernel,N/A,该日志Mellanox已做说明，无法彻底消除，这是由底层架构决定的。且该日志对客户对IB卡的使用无任何影响,,,,,,,,,,,,,,,,,,,,
+33,Reboot,通用平台,网卡,N/A,localhost kernel: mlx_compat: module verification failed: signature and/or required key missing - tainting kernel,kernel mlx_compat module verification failed signature required key missing tainting kernel,mlx_compat: module verification failed: signature and/or required key missing - tainting kernel,N/A,该日志Mellanox已做说明，无法彻底消除，这是由底层架构决定的。且该日志对客户对IB卡的使用无任何影响,,,,,,,,,,,,,,,,,,,,
+34,N/A,通用平台,N/A,N/A,“hfi1 0000:71:00.0: hfi1_0: do_pcie_gen3_transition: per-lane errors: 0x0,hfi1 do_pcie_gen3_transition per-lane errors 0x0,“hfi1 0000:71:00.0: hfi1_0: do_pcie_gen3_transition: per-lane errors: 0x0,N/A,"hfi1 0000:71:00.0: hfi1_0: do_pcie_gen3_transition: per-lane errors: 0x0”信息中的per-lane errors是指Lane Error Status Register,并不是报错信息.
+这个寄存器每个位表示对应的Lane是否检测到的错误,值为1表示在相应的lane上检测到错误.默认值是0.
+ log中的值是0,说明没有错误.之前的BIOS没有此信息，是因为之前BIOS OPA卡设的Gen2,OS不会执行do_pcie_gen3_transition.",,,,,,,,,,,,,,,,,,,,
+35,N/A,通用平台,GPU,N/A,"Unable to determine the device handle for gpu 0000:DC:00.0: The NVIDIA kernel module detected an issue with GPU interrupts.Consult the ""Common Problems"" Chapter of the NVIDIA Driver README for details and steps that can be taken to resolve this issue。",Unable to determine the device handle for gpu The NVIDIA kernel module detected an issue with GPU interrupts Consult the Common Problems Chapter of the NVIDIA Driver README for details and steps that can be taken to resolve this issue,N/A,Unable to determine the device handle for gpu 0000:DC:00.0: The NVIDIA kernel module detected an issue with GPU interrupts.,"1、安装完驱动后重启OS，保证驱动正常运行
+2、建议在kernel启动参数 “irqpoll”",,,,,,,,,,,,,,,,,,,,
+36,DC,通用平台,N/A,N/A,pcilib:sysfs_read_vpd:read failed:input/output error,pcilib sysfs_read_vpd read failed error,pcilib:sysfs_read_vpd:read failed:input/output error,N/A,该报错为OS尝试读取PCIE设备的VPD信息时失败导致的，对系统稳定运行和客户使用不会造成影响,,,,,,,,,,,,,,,,,,,,
+37,DC,通用平台,N/A,N/A,ACPI: XSDT 000000007ad2a0a8 000D4 (v01 AMD SPEEDWAY 03242016 AMI 00010013),ACPI XSDT v01 AMD SPEEDWAY AMI,N/A,ACPI: XSDT 000000007ad2a0a8 000D4 (v01 AMD SPEEDWAY 03242016 AMI 00010013),BIOS移植没有做彻底，需要将BIOS对应的ACPI代码中所有* .asi，* .asl中包含的AMD字样改掉，海光7.4版本的内核已经做出了修改，添加到了内核patch中,,,,,,,,,,,,,,,,,,,,
+38,Linpack,通用平台,CPU,N/A,"Package temperature above threshold,cpu clock throttled (total events = 213152)",Package temperature above threshold cpu clock throttled total events,N/A,"Package temperature above threshold,cpu clock throttled",该现象为linkpak过程中（尤其针对AVX-512），CPU瞬间压力上升而导致的温度瞬间超温而出现的报警保护，此现象intel认定为linkpak压力下的正常可接受先现象，不会影响CPU性能以及寿命，针对此种温度报警，暂时还没有可以屏蔽的方式，后续平台的CPU会有方式屏蔽此种情形的超温log,,,,,,,,,,,,,,,,,,,,
+39,Reboot,通用平台,OPA,N/A,node1 kernel: rdmavt: module verification failed: signature and/or required key missing - tainting kernel,node kernel rdmavt module verification failed signature required key missing tainting kernel,N/A,node1 systemd-modules-load: Failed to find module 'opa_vnic',将/etc/rdma/modules/opa.conf文件中opa_vnic参数注释掉，该问题解决,,,,,,,,,,,,,,,,,,,,
+40,Reboot,通用平台,OPA,N/A,node1 systemd-modules-load: Failed to find module 'opa_vnic',node systemd-modules-load Failed to find module opa_vnic,N/A,node1 systemd-modules-load: Failed to find module 'opa_vnic',将/etc/rdma/modules/opa.conf文件中opa_vnic参数注释掉，该问题解决,,,,,,,,,,,,,,,,,,,,
+41,Reboot,通用平台,N/A,N/A,hardware_error_devices PNP0C33:00: hash matches,hardware_error_devices PNP hash matches,hardware_error_devices PNP0C33:00: hash matches,N/A,不是硬件报错，它只是ACPI Hardware Error Device(PNP0C33)的驱动信息。这个驱动程序支持硬件错误设备(PNP0C33)，它用于报告通过SCI通知的一些硬件错误，主要是由配置ACPI_HED启用的更正错误,,,,,,,,,,,,,,,,,,,,
+42,N/A,通用平台,N/A,N/A,Got potentially spurious smartcard event error: ffffe098,Got potentially spurious smartcard event error ffffe098,Got potentially spurious smartcard event error: ffffe098,N/A,可以确认这种日志是gnome 打出的，该报错不影响使用,,,,,,,,,,,,,,,,,,,,
+43,N/A,通用平台,网卡,N/A,Adapter does not support HW error recovery,Adapter does not support HW error recovery,Adapter does not support HW error recovery,N/A,经厂商确认该卡本身的不支持此功能。该报错是正常的,,,,,,,,,,,,,,,,,,,,
+44,FIO,通用平台,N/A,N/A,localhost kernel: pciehp 0000:17:03.0:pcie04: link training error: status 0x1001, kernel pciehp pcie link training error status,link training ,N/A,该问题是由于8639背板搭配SATA/SAS硬盘导致pcie root port上检测不到设备，因此才报“link training error”，搭配NVME硬盘时无该报错，因此是正常现象,,,,,,,,,,,,,,,,,,,,
+45,FIO,通用平台,N/A,N/A,"pciehp 0000:17:03.0:pcie04: Failed to check link status
+usbhid: probe of 1-1:1.1 failed with error -71
+sd 16:0:0:0: [sdd] Synchronize Cache(10) failed: Result: hostbyte=DID_NO_CONNECT driverbyte=DRIVER_OK",pciehp pcie Failed to check link status,link training ,N/A,该问题是由于8639背板搭配SATA/SAS硬盘导致pcie root port上检测不到设备，因此才报“link training error”，搭配NVME硬盘时无该报错，因此是正常现象,,,,,,,,,,,,,,,,,,,,
+46,FIO,通用平台,N/A,N/A,"usbhid: probe of 1-1:1.1 failed with error -71
+sd 16:0:0:0: [sdd] Synchronize Cache(10) failed: Result: hostbyte=DID_NO_CONNECT driverbyte=DRIVER_OK",usbhid probe of  failed with error -71,link training ,N/A,该问题是由于8639背板搭配SATA/SAS硬盘导致pcie root port上检测不到设备，因此才报“link training error”，搭配NVME硬盘时无该报错，因此是正常现象,,,,,,,,,,,,,,,,,,,,
+47,FIO,通用平台,N/A,N/A,sd 16:0:0:0: [sdd] Synchronize Cache(10) failed: Result: hostbyte=DID_NO_CONNECT driverbyte=DRIVER_OK,sd Synchronize Cache failed Result hostbyte=DID_NO_CONNECT driverbyte=DRIVER_OK,link training ,N/A,该问题是由于8639背板搭配SATA/SAS硬盘导致pcie root port上检测不到设备，因此才报“link training error”，搭配NVME硬盘时无该报错，因此是正常现象,,,,,,,,,,,,,,,,,,,,
+48,DC,通用平台,N/A,N/A,"ACPI Error: [XMEM] Namespace lookup failure, AE_ALREADY_EXISTS (20130517/dswload2-330)",ACPI Error XMEM Namespace lookup failure AE_ALREADY_EXISTS,ACPI Error,N/A,该问题对系统运行和稳定没有影响，RHEL7.6系统ACPI访问方式问题，报错后系统自身已经更改访问方式。,,,,,,,,,,,,,,,,,,,,
+49,DC,通用平台,N/A,N/A,"ACPI Error: Method parse/execution failed [\_SB_.PC00.XHCI.XOSP] (Node ffff947d6ef6d118), AE_ALREADY_EXISTS (20130517/psparse-536)",ACPI Error Method parse execution failed AE_ALREADY_EXISTS,ACPI Error,N/A,该问题对系统运行和稳定没有影响，RHEL7.6系统ACPI访问方式问题，报错后系统自身已经更改访问方式。,,,,,,,,,,,,,,,,,,,,
+50,N/A,通用平台,OPA,N/A,"fm0_sm[2263]: WARN [sm_dbsync]: SM: dbsync_procReqQ: failed to sync file with SM at portGuid 0x0011750101747831, LID=[0x2]",fm0_sm WARN sm_dbsync SM dbsync_procReqQ failed to sync file with SM at portGuid LID,N/A,N/A,This is an error returned whenever the master OPA FM was unable to read a file into memory in order to send it to other slave OPA FM nodes.,,,,,,,,,,,,,,,,,,,,
+51,N/A,通用平台,网卡,N/A,ib_srpt srpt_add_one(i40iw0) failed,ib_srpt srpt_add_one failed,N/A,ib_srpt srpt_add_one(i40iw0) failed,"查看i40iw驱动是X722的驱动，主要用于支持RDMA功能（基于infiniband协议），更新FW解决
+# modinfo i40iw
+#rmmod i40iw，
+发现i40iw驱动没有加载，然后加载驱动
+# modprobe i40iw",,,,,,,,,,,,,,,,,,,,
+52,N/A,通用平台,OPA,N/A,"hfi1 0000:5e:00.0: hfi1_0: i2c_bus_write: bus 0, i2c slave 0x50",hfi  i2c_bus_write bus i2c slave ,N/A,"hfi1 0000:5e:00.0: hfi1_0: i2c_bus_write: bus 0, i2c slave 0x50, offset 0x7f, len 0x1; write failed, ret -5",该问题为OPA卡问题，更新OPA卡的OptiomROM和TMM FW至最新该问题解决,,,,,,,,,,,,,,,,,,,,
+53,N/A,通用平台,OPA,N/A,"localhost kernel: hfi1 0000:5e:00.0: hfi1_0: i2c_bus_write: bus 0, i2c slave 0x50, offset 0x7f, len 0x1; write failed, ret -5",kernel hfi i2c_bus_write i2c slave offset len write failed ret ,N/A,"hfi1 0000:5e:00.0: hfi1_0: i2c_bus_write: bus 0, i2c slave 0x50, offset 0x7f, len 0x1; write failed, ret -5",该问题为OPA卡问题，更新OPA卡的OptiomROM和TMM FW至最新该问题解决,,,,,,,,,,,,,,,,,,,,
+54,N/A,通用平台,OPA,N/A,localhost kernel: hfi1 0000:5e:00.0: hfi1_0: port 1: QSFP chain 0 can't write QSFP_PAGE_SELECT_BYTE: -5,kernel hfi  port QSFP chain can't write QSFP_PAGE_SELECT_BYTE,N/A,"hfi1 0000:5e:00.0: hfi1_0: i2c_bus_write: bus 0, i2c slave 0x50, offset 0x7f, len 0x1; write failed, ret -5",该问题为OPA卡问题，更新OPA卡的OptiomROM和TMM FW至最新该问题解决,,,,,,,,,,,,,,,,,,,,
+55,N/A,通用平台,OPA,N/A,"localhost kernel: hfi1 0000:5e:00.0: hfi1_0: QSFP not responding, giving up",kernel QSFP not responding giving up,N/A,"hfi1 0000:5e:00.0: hfi1_0: i2c_bus_write: bus 0, i2c slave 0x50, offset 0x7f, len 0x1; write failed, ret -5",该问题为OPA卡问题，更新OPA卡的OptiomROM和TMM FW至最新该问题解决,,,,,,,,,,,,,,,,,,,,
+56,N/A,通用平台,N/A,N/A,"ata18: exception Emask 0x10 SAct 0x0 SErr 0x90202 action 0xe frozen
+ata18: irq_stat 0x00400000, PHY RDY changed
+ata18: SError: { RecovComm Persist PHYRdyChg 10B8B }
+",ata exception Emask SAct SErr action frozen,N/A,"ata18: exception Emask 0x10 SAct 0x0 SErr 0x90202 action 0xe frozen
+ata18: irq_stat 0x00400000, PHY RDY changed
+ata18: SError: { RecovComm Persist PHYRdyChg 10B8B }",多平台均有此问题，OS行为，非平台单一问题，高版本OS（RHEL 8）不出现,,,,,,,,,,,,,,,,,,,,
+57,N/A,通用平台,N/A,N/A,"ata18: irq_stat 0x00400000, PHY RDY changed",ata irq_stat PHY RDY changed,N/A,"ata18: exception Emask 0x10 SAct 0x0 SErr 0x90202 action 0xe frozen
+ata18: irq_stat 0x00400000, PHY RDY changed
+ata18: SError: { RecovComm Persist PHYRdyChg 10B8B }",多平台均有此问题，OS行为，非平台单一问题，高版本OS（RHEL 8）不出现,,,,,,,,,,,,,,,,,,,,
+58,N/A,通用平台,N/A,N/A,ata18: SError: { RecovComm Persist PHYRdyChg 10B8B },ata SError RecovComm Persist PHYRdyChg,N/A,"ata18: exception Emask 0x10 SAct 0x0 SErr 0x90202 action 0xe frozen
+ata18: irq_stat 0x00400000, PHY RDY changed
+ata18: SError: { RecovComm Persist PHYRdyChg 10B8B }",多平台均有此问题，OS行为，非平台单一问题，高版本OS（RHEL 8）不出现,,,,,,,,,,,,,,,,,,,,
+59,N/A,通用平台,N/A,OOM Killer,segfault at 80 ip 0000000000401238 sp 00007fff8b1f4840 error 4 in lat_mem_rd[400000+16000],segfault at  ip  sp  error  in lat_mem_rd,N/A,segfault at 80 ip 0000000000401238 sp 00007fff8b1f4840 error 4 in lat_mem_rd[400000+16000],"这是正常的现象:Linux有一个特性：OOM Killer，一个保护机制，用于避免在内存不足的时候不至于出现严重问题，把一些无关的进程优先杀掉，即在内存严重不足时，系统为了继续运转，内核会挑选一个进程，将其杀掉，以释放内存，缓解内存不足情况.OOM Killer把进程杀死了，就会在/var/log/messages日志文件中有Out of Memory: Killed process [PID] [process name]等报错信息.所以测试时报错是由于内存不足导致,更换大容量的内存，不再出现内存不足的情况下就不再有错误产生。
+",,,,,,,,,,,,,,,,,,,,
+60,FIO ,通用平台,硬盘,N/A,"sd 0:0:3:0: [sdd] Sense Key : Medium Error [current]
+",sd Sense Key Medium Error current,N/A,sd 0:0:3:0: [sdd] Sense Key : Medium Error [current],硬盘单体问题，更换硬盘测试问题解决,,,,,,,,,,,,,,,,,,,,
+61,FIO ,通用平台,硬盘,N/A,sd 0:0:4:0: [sde] Add. Sense: Unrecovered read error,sd  Add Sense Unrecovered read error,N/A,sd 0:0:3:0: [sdd] Sense Key : Medium Error [current],硬盘单体问题，更换硬盘测试问题解决,,,,,,,,,,,,,,,,,,,,
+62,N/A,通用平台,硬盘,N/A,"ERROR: ddf1: wrong # of devices in RAID set ""ddf1_4c534920202020201000005d10009361471147110d85ef42"" [1/2] on /dev/sdh",ERROR  wrong # of devices in RAID set  on ,N/A,RAID ,确认该报错信息是硬盘上有RAID信息残留导致；重新格式化硬盘后，问题消失,,,,,,,,,,,,,,,,,,,,
+63,DC,通用平台,OPA,N/A,kernel: hfi1 0000:33:00.0: hfi1_0: do_pcie_gen3_transition: per-lane errors: 0x0,hfi hfi1_0 do_pcie_gen3_transition per-lane errors,kernel: hfi1 0000:33:00.0: hfi1_0: do_pcie_gen3_transition: per-lane errors: 0x0,N/A,不是错误，卡的信息，看有无错误状态的，正常信息,,,,,,,,,,,,,,,,,,,,
+64,Reboot,通用平台,N/A,N/A,Error: Connection activation failed: No suitable device found for this connection.,Error Connection activation failed No suitable device found for this connection,Error: Connection activation failed: No suitable device found for this connection.,N/A,"由于网口未接网线导致，属正常现象。
+MachineCheck脚本在每次Power Cycle会检查网口的状态，如与上次不同，测试则会停止；关于这个问题，假如在网络配置文件上将网络配置文件中的onboot设置为yes,而该网口又未连接网线，则可以视为系统的正常提示。",,,,,,,,,,,,,,,,,,,,
+65,Reboot,通用平台,N/A,N/A,got potentially spurious smartcard event error：ffffe098,got potentially spurious smartcard event error ffffe098,got potentially spurious smartcard event error：ffffe098,N/A,这是os下的报错，意思是 得到潜在的假智能卡事件错误，根据RHEL反馈：通过搜索报错，可以确认这种日志是gnome 打出的，在bugzilla 1332997 中，研发工程师讨论认为该报错不影响使用,,,,,,,,,,,,,,,,,,,,
+66,DC,通用平台,N/A,N/A, Uncorrected error Data CACHE Level-2 , Uncorrected error Data CACHE Level-2 ,N/A, Uncorrected error Data CACHE Level-2,message BANK 9/10/11系CHA G0 G1 G2，Intel Patch已解决。Intel WA Patch：Machine check error SAD_ERR_NON_CORRUPTING_OTHER was detected on power cycle test. Bank 9/10/11. ,,,,,,,,,,,,,,,,,,,,
+67,Linpack,通用平台,N/A,N/A,usb_submit_urb(ctrl) failed: -19,usb_submit_urb failed -19,usb_submit_urb(ctrl) failed: -19,N/A,"RHEL认为这是瞬间检测发出的，不需要特别关注
+当/ dev下的USB键盘或鼠标无响应时，将发生此消息。系统使用USB键盘，设备似乎暂时断开连接。该设备应该能够识别并再次使用而不会出现问题。这很可能是暂时的问题，可以放心地忽略它。",,,,,,,,,,,,,,,,,,,,
+68,Reboot,通用平台,N/A,N/A,systemd-udevd: Error running install command for lpfc,systemd-udevd Error running install command for lpfc,N/A,systemd-udevd: Error running install command for lpfc,"出现报错信息的设备为Emulex的网卡,更新驱动及FW后可以解决此问题
+(be2net:11.4.1243.0;brcmfcoe:0:11.4.1246.8；FW:11.4.1246.2)",,,,,,,,,,,,,,,,,,,,
+69,N/A,通用平台,N/A,N/A,mce: [Hardware Error]: Machine check events logged,mce Hardware Error Machine check events logged,N/A,mce: [Hardware Error]: Machine check events logged,"It should be a bug in kernel source of RHLR 7/CentOS 7(kernel-3.10).请参考：
+https://www.redhat.com/archives/redhat-list/2015-March/msg00000.html [^] ",,,,,,,,,,,,,,,,,,,,
+70,N/A,通用平台,N/A,polkitd,polkitd[155730] general protection ip:7ff7942f9cf2 sp:7ffe5b801e00 error:0 in libmozjs-17.0.so[7ff7941bb000+3b3000],polkitd general protection ip sp error in libmozjs-17.0.so,N/A,N/A,"polkitd守护程序中发生内存损坏，导致在评估javascript时崩溃。
+polkit-0.112-6.el7_2可通过RHSA-2016：0189解决此问题",,,,,,,,,,,,,,,,,,,,
+71,DC,通用平台,N/A,N/A,CACHE Level-2 Data-Read Error,CACHE Level-2 Data-Read Error,N/A,CACHE Level-2 Data-Read Error,Intel RC已知问题，配置部分MTRR的流程顺序问题,,,,,,,,,,,,,,,,,,,,
+72,N/A,通用平台,N/A,N/A,systemd[1]: Failed to insert module 'ip_tables': Operation not permitted,systemd Failed to insert module ip_tables Operation not permitted,N/A,systemd[1]: Failed to insert module 'ip_tables': Operation not permitted,系统下在/etc/selinux/config下将selinux=enable改为disable，重启，该报错消失,,,,,,,,,,,,,,,,,,,,
+73,N/A,通用平台,N/A,N/A,nouveau：probe of 0000：d8:00.0 failed with error-12,nouveau probe of failed with error-12,N/A,nouveau：probe of 0000：d8:00.0 failed with error-12,"系统自带nouveau与nvidia显卡驱动不兼容，安装前需将nouveau加入黑名单，把驱动加入黑名单中: /etc/modprobe.d/blacklist.conf 在后面加入：
+blacklist nouveau",,,,,,,,,,,,,,,,,,,,
+74,N/A,通用平台,OPA,N/A,"
+hfi1 0000:33:00.0: hfi1_0: fail reason 0x33: Link partner completed the VerifyCap state, but the passing lanes do not meet the local link width policy",hfi hfi1_0 fail reason 0x33 Link partner completed the VerifyCap state but the passing lanes do not meet the local link width policy,N/A,N/A,解决中,,,,,,,,,,,,,,,,,,,,
+75,N/A,通用平台,OPA,N/A,hfi1 0000:33:00.0: hfi1_0: fail reason 0x34: Passing lanes on local port do not meet the local link width policy,hfi hfi1_0 fail reason 0x34 Passing lanes on local port do not meet the local link width policy,N/A,N/A,解决中,,,,,,,,,,,,,,,,,,,,
+76,Reboot,通用平台,N/A,N/A,localhost augenrules: failure 1,augenrules failure 1,localhost augenrules: failure 1,N/A,"这只是一个“信息”，而不是一个真正的fail
+This message is an informational message and it doesn't mean failures.
+It reports that the audit failure mode is set to ""1 (printk)"".",,,,,,,,,,,,,,,,,,,,
+77,DC,通用平台,N/A,N/A, nmem fail：nfit ACPI0012:00: nmem0 flags: map_fail,nmem fail nfit ACPI nmem  flags  map_fail,N/A,N/A,"分析可能是nvdimm的运行状况出了问题，需要检查其运行状态，详情可参考以下链接：
+https://access.redhat.com/documentation/zh-CN/red_hat_enterprise_linux/7/html/storage_administration_guide/troubleshooting-nvdimm [ ^ ]",,,,,,,,,,,,,,,,,,,,
+78,N/A,通用平台,N/A,N/A,"fatal IO error 11 (Resource temporarily unavailable) on X server "":9""",fatal IO error 11 Resource temporarily unavailable on X server ,"fatal IO error 11 (Resource temporarily unavailable) on X server "":9""",N/A,该消息表示该程序与X服务器的连接已丢失。这种情况最常见的情况是X服务器正常退出或被杀死时退出。此消息并不表示所涉程序中存在错误,,,,,,,,,,,,,,,,,,,,
+79,N/A,通用平台,N/A,N/A,couldn't create login keyring: An error occurred on the device,couldn't create login keyring An error occurred on the device,couldn't create login keyring: An error occurred on the device,N/A,"当用户在不更改密匙环密码的情况下更改密码或在/ home /中发生损坏时，会发生此错误/.gnome2/keyrings/keyring.XXX文件。这将导致用户密码和密钥环密码不匹配。
+https://access.redhat.com/solutions/163333",,,,,,,,,,,,,,,,,,,,
+80,Reboot,通用平台,OPA,N/A,ib0: Failed to modify QP to ERROR state ,ib0 Failed to modify QP to ERROR state ,N/A,ib0: Failed to modify QP to ERROR state,"1，经跟英特尔确认，导致该问题的原因如下：
+通常，在配置IPoIB接口期间，当FM尚未就绪时，您会收到警告。
+软件方面更新OPA卡OptionROM和TMM FW
+2，解决方法是：
+ 值得仔细检查您是否已在/ etc / network / ifcfg-ibx中启用了ipoib ipv6并正确配置了ipoib ipv6地址。
+关于IPoIB IPV6的配置，请参阅Intel_OP_Fabric_Software_IG_H76467_v9_1.pdf文档的第50页上的指南（请参见下面的链接）。
+https://www.intel.com/content/dam/support/us/en/documents/network-and-io/fabric-products/Intel_OP_Fabric_Software_IG_H76467_v9_1.pdf [ ^ ]
+",,,,,,,,,,,,,,,,,,,,
+81,SAT,通用平台,N/A,N/A,localhost systemd-udevd: error opening USB device 'descriptors' file,systemd-udevd error opening USB device descriptors file,N/A,localhost systemd-udevd: error opening USB device 'descriptors' file,测试时插拔KVM USB导致。,,,,,,,,,,,,,,,,,,,,
+82,N/A,通用平台,N/A,N/A,SERROR：{RecovComm Persist CommWake 10B8B DevExch},SERROR RecovComm Persist CommWake DevExch,N/A,SERROR：{RecovComm Persist CommWake 10B8B DevExch},该问题是由于HIGON_SOC_ZPID和HIGON_DF_ZPID参数设置错误导致的，已修正,,,,,,,,,,,,,,,,,,,,
+83,N/A,通用平台,N/A,N/A,"powerplay error： [powerplay] Failed to send messages 0x2d, response 0x0 ",powerplay error powerplay Failed to send messages  response,N/A,"powerplay error： [powerplay] Failed to send messages 0x2d, response 0x0",DCU单体问题，更换DCU测试问题未复现,,,,,,,,,,,,,,,,,,,,
+84,N/A,通用平台,N/A,N/A,Ignoring BGRT: failed to map image header memory,Ignoring BGRT failed to map image header memory,N/A,Ignoring BGRT: failed to map image header memory,引导图形资源表（BGRT）是可选的ACPI系统描述表。它包含系统启动时是否显示图像的信息，以及有关此类图像的更多信息。BGRT允许引导固件（UEFI固件）向操作系统提供指向图像的存储器地址的指针；在系统启动时，按[Del]键进入设置实用程序。在Advanced - > Boot Feature下，将Quit Boot选项设置为Disabled。按[F4]保存并退出。警告不再出现,,,,,,,,,,,,,,,,,,,,
+85,N/A,通用平台,N/A,N/A,Linux dbus-daemon:nss-ldap:do_open:do_start_tls failed:stat=-1,Linux dbus-daemon nss-ldap do_open do_start_tls failed stat,Linux dbus-daemon:nss-ldap:do_open:do_start_tls failed:stat=-1,N/A,正常信息，对系统没有影响，dbus-daemon通常是开始的第一件事。网络建立不久。因此，如果您的LDAP服务器不在本地主机上运行，​则始终会收到该错误消息。而且，如果您的LDAP服务器位于localhost上，则由于IIRC的其他一些依赖性，您仍然无法在dbus-daemon之前启动。,,,,,,,,,,,,,,,,,,,,
+86,N/A,通用平台,N/A,N/A,mcelog:Family 6 model 55 cpu：only decoding architect error,mcelog Family model cpu only decoding architect error,N/A,mcelog:Family 6 model 55 cpu：only decoding architect error,系统自带的mcelog工具较低，同新款CPU兼容性问题，可以通过升级mcelog版本，在mcelog工具官网http://www.mcelog.org/download.html [^]下载最新版本mcelog-154.tar.gz,,,,,,,,,,,,,,,,,,,,
+87,DC,通用平台,N/A,N/A,Critical Interrupt | Bus Correctable error,Critical Interrupt Bus Correctable error,N/A,Critical Interrupt | Bus Correctable error,"经log分析log指向DMI，由SI测试发现DMI信号不过
+solution:根据SI提供的调优参数对DMI margin进行调优",,,,,,,,,,,,,,,,,,,,
+88,N/A,通用平台,N/A,N/A,gnome-session[PID]:WARNING: Failed to send buffer,gnome-session WARNING Failed to send buffer,WARNING: Failed to send buffer,N/A,gnome-session不会因此引发任何错误，因此该消息无害,,,,,,,,,,,,,,,,,,,,
+89,N/A,通用平台,N/A,N/A, dpc: probe of 0000:60:03.1:pcie010 failed with error -524, dpc probe of pcie failed with error ,N/A, dpc: probe of 0000:60:03.1:pcie010 failed with error -524,DPC error containment capabilities -- 是一个pcie capability的名称，不算报错；且ubuntu18.10不会出现该报错,,,,,,,,,,,,,,,,,,,,
+90,N/A,通用平台,N/A,N/A,systemd[1]: Failed to insert module 'autofs4',systemd Failed to insert module autofs4,N/A,systemd[1]: Failed to insert module 'autofs4',该问题为该系统问题，无修复。具体参考该系统bug解决记录：https://bugs.xenserver.org/browse/XSO-712 [^],,,,,,,,,,,,,,,,,,,,
+91,N/A,通用平台,N/A,N/A,Could not initialize VPMU for cpu0，error -95,Could not initialize VPMU for error -95,Could not initialize VPMU for cpu0，error -95。,N/A,该报错是无害的，详情见：https ://patchwork.kernel.org/patch/9255277/ [ ^ ],,,,,,,,,,,,,,,,,,,,
+92,N/A,通用平台,N/A,N/A,FATAL: Error running install command for bridge,FATAL Error running install command for bridge,N/A,N/AFATAL: Error running install command for bridge,"线install ipv6 /bin/true在/etc/modprobe.d/local.conf没有允许的IPv6模块正确加载，然后与桥模块的干扰。由于网桥模块在某种程度上依赖于IPv6，因此不会加载，从而导致此故障。
+install ipv6 /bin/true从中删除/etc/modprobe.d/*",,,,,,,,,,,,,,,,,,,,
+93,N/A,通用平台,N/A,N/A,"moudule_register_init:MOD_LOAD(vesa,0xffffffff8101c950，0)error 19以及pcib0：_OSC returned error 0x10",moudule_register_init MOD_LOAD error 19,"moudule_register_init:MOD_LOAD(vesa,0xffffffff8101c950，0)error 19以及pcib0：_OSC returned error 0x10",N/A,系统兼容性问题，此报错仅代表该系统不支持PCI Express Advanced Error Reporting功能,,,,,,,,,,,,,,,,,,,,
+94,DC,通用平台,N/A,N/A,rngd:read error,rngd read error,N/A,rngd:read error,"rngd：尝试访问不存在的设备时出现“读取错误”警告。
+可通过rng-tools-5-13.el7（RHBA-2018：0698）或更高版本解决此问题。
+安装新的软件包版本会将错误消息从“读取错误”更改回错误消息的先前形式：“无法打开文件：/ dev / tpm0”
+使用kernel-3.10.0-514.16.1.el7发行版引导系统",,,,,,,,,,,,,,,,,,,,
+95,DC,通用平台,N/A,N/A,hardware_error_device PNP0C33:00: hash matches,hash matches,hash matches,N/A,"It is NOT a hardware issue, it is ACPI Hardware Error Device (PNP0C33) Driver information，https://access.redhat.com/solutions/3306961",,,,,,,,,,,,,,,,,,,,
+96,Fio_stress,通用平台,NVMESATA,N/A,"kernel: blk_update_request: I/O error, dev sde, sector 1676014592",kernel blk_update_request  I/O error dev sector,N/A,I/O error,待解决,,,,,,,,,,,,,,,,,,,,
+97,Fio_stress,通用平台,NVMESATA,N/A,kernel: sd 0:0:4:0: sde] FAILED Result: hostbyte=DID_NO_CONNECT driverbyte=DRIVER_OK,kernel sd FAILED Result hostbyte DID_NO_CONNECT driverbyte DRIVER_OK,N/A,kernel FAILED,待解决,,,,,,,,,,,,,,,,,,,,
+98,DC,通用平台,N/A,N/A,augenrules: failure 1,augenrules failure,augenrules failure,N/A,"这只是一个“信息”，不是一个真正的报错
+This message is an informational message and it doesn't mean failures.
+It reports that the audit failure mode is set to ""1 (printk)"".",,,,,,,,,,,,,,,,,,,,
+99,DC,通用平台,N/A,network,systemd: network.service failed,systemd network service failed,network.service failed,N/A,该报错可忽略，出现原因可能是网口设置了自动连接，但是未连接网线；测试过程中插拔网线也会导致出现该报错信息,,,,,,,,,,,,,,,,,,,,
+100,DC,通用平台,N/A,N/A,tsc: Fast TSC calibration failed,tsc Fast TSC calibration failed,TSC,N/A,内核可以将CPU上的TSC用作快速的“时间源”。此消息表示由于某种原因校准失败。如果出现此消息，系统将通过其他方式完成校准。可以安全地忽略此消息,,,,,,,,,,,,,,,,,,,,
+101,DC,通用平台,N/A,network,network: Bringing up interface enp97s0f1: Error: Connection activation failed: No suitable device found for this connection.,network Bringing up interface  Error Connection activation failed No suitable device found for this connection.,Error Connection activation failed ,N/A,可忽略报错，可能是出现报错的网口插拔网线导致,,,,,,,,,,,,,,,,,,,,
+102,DC,通用平台,N/A,network,systemd: Failed to start LSB: Bring up/down networking.,systemd Failed to start LSB Bring up/down networking,systemd Failed to start LSB Bring up/down networking,N/A,"这里的network.service的“失败”不会影响网络的可用性。这只是一种报告问题
+将NetworkManager软件包更新为NetworkManager-1.0.6-27.el7或更高版本可解决此问题。",,,,,,,,,,,,,,,,,,,,
+103,DC,通用平台,N/A,network,systemd: Unit network.service entered failed state.,systemd Unit network service entered failed state,systemd Unit network.service entered failed state,N/A,"这里的network.service的“失败”不会影响网络的可用性。这只是一种报告问题
+将NetworkManager软件包更新为NetworkManager-1.0.6-27.el7或更高版本可解决此问题。",,,,,,,,,,,,,,,,,,,,
+104,DC,通用平台,N/A,network,"NetworkManager]: <info> . audit: op=""connection-activate"" uuid=""63c2166d-becd-4e70-a133-1a3c5aed57ba"" name=""enp97s0f1"" result=""fail"" reason=""No suitable device found for this connection.""",NetworkManager info  audit op connection-activate uuid name result fail reason No suitable device found for this connection,No suitable device found for this connection,N/A,可忽略报错，可能是出现报错的网口插拔网线导致,,,,,,,,,,,,,,,,,,,,
+105,Reboot,通用平台,N/A,N/A,"dracut: microcode_ctl: kernel version "".0-elx86_64"" failed early load check for ""intel-06-4f-01"", skipping",dracut microcode_ctl kernel version 0-elx86_64 failed early load check for skipping,N/A,"dracut microcode_ctl kernel version "".0-elx86_64"" failed early load check for skipping",待解决,,,,,,,,,,,,,,,,,,,,
+106,FIO,通用平台,N/A,N/A,journal: g_array_unref: assertion 'array' failed,journal g_array_unref assertion 'array' failed,N/A,journal g_array_unref assertion 'array' failed,g_array_unref只是警告，实际上不应导致任何段错误或崩溃,,,,,,,,,,,,,,,,,,,,
+107,Reboot,通用平台,磁盘,N/A,smartd]: DEVICESCAN failed: glob(3) aborted matching pattern /dev/discs/disc*,smartd] DEVICESCAN failed glob(3) aborted matching pattern dev discs disc,smartd] DEVICESCAN failed glob(3) aborted matching pattern /dev/discs/disc*,N/A,"smartd会扫描设备，并在未找到sd *设备（不存在磁盘硬件）的情况下进行扫描，然后尝试查找/ dev / discs / disc *，由于语法确实很旧并且不再常用，因此也会失败。
+因此，可以安全地忽略该消息-意味着在正常情况下找不到磁盘硬件。",,,,,,,,,,,,,,,,,,,,
+108,Reboot,通用平台,N/A,N/A,ERST: Error Record Serialization Table (ERST) support is initialized.,ERST Error Record Serialization Table (ERST) support is initialized,ERST: Error Record Serialization Table (ERST) support is initialized.,N/A,"该消息可以安全地忽略。它纯粹是信息性的
+这是在初始化“错误记录序列化表（ERST）”时打印的参考消息。
+ERST是APEI（ACPI平台错误接口）提供的一种方法，用于在某些简单的持久性存储（例如NVRAM（非易失性RAM））中保存和检索硬件错误记录。",,,,,,,,,,,,,,,,,,,,
+109,Reboot,通用平台,USB,N/A,"kernel: usb 1-4: device descriptor read/all, error -110",kernel usb 1-4 device descriptor read/all error -110,N/A,kernel usb 1-4 device descriptor read/all error -110,USB设备插拔导致，error-110，实际上式连接超时的错误，可能是USB2.0驱动有问题，和USB相关的模块是ehci_hcd模块，可以通过lsmod命令查看当前的kernel是否加载ehci_hcd模块，若加载了可以使用modeprobe -r ehci_hcd把该模块卸载掉，之后再试试看设备能否被发现；如果还是不行，你找到系统的开机脚本在开机的时候不加载ehci_hcd模块，,,,,,,,,,,,,,,,,,,,,
+110,Reboot,通用平台,N/A,network,network: [FAILED],network FAILED,network: FAILED,N/A,可忽略报错，可能是出现报错的网口插拔网线导致,,,,,,,,,,,,,,,,,,,,
+111,Reboot,通用平台,N/A,N/A,"dracut: microcode_ctl: kernel version "".0-elx86_64"" failed early load check for ""intel-06-4f-01"", skip
+ping",dracut microcode_ctl kernel version failed early load check for skipping,dracut microcode_ctl kernel version failed early load check for skipping,N/A,"该消息可以忽略。
+该消息按dracut模块显示为模块microcode_ctl。该消息意味着它/usr/share/microcode_ctl/ucode_with_caveats/intel-<family>-<model>-<stepping>不包含在initramfs映像文件中，因为微代码不适合内核 和/或已安装的CPU",,,,,,,,,,,,,,,,,,,,
+112,Reboot,通用平台,N/A,N/A,kernel: ERST: Error Record Serialization Table (ERST) support is initialized.,kernel ERST Error Record Serialization Table (ERST) support is initialized,kernel: ERST: Error Record Serialization Table (ERST) support is initialized.,N/A,"该消息可以安全地忽略。它纯粹是信息性的
+这是在初始化“错误记录序列化表（ERST）”时打印的参考消息。
+ERST是APEI（ACPI平台错误接口）提供的一种方法，用于在某些简单的持久性存储（例如NVRAM（非易失性RAM））中保存和检索硬件错误记录。",,,,,,,,,,,,,,,,,,,,
+113,DC,通用平台,N/A,N/A,sh: cat: write error: Broken pipe,sh cat write error Broken pipe,N/A,sh: cat: write error: Broken pipe,脚本有语法错误,,,,,,,,,,,,,,,,,,,,
+114,DC,通用平台,N/A,N/A,systemd-vconsole-setup: /usr/bin/setfont failed with error code,systemd-vconsole-setup usr bin setfont failed with error code,N/A,systemd-vconsole-setup: /usr/bin/setfont failed with error code,"待解决
+/ usr / bin / setfont只能在framebuffer控制台上设置字体，并且如果它在udev之前运行（在我的情况下，它调出radeon模块，而radeon模块又调出fb控制台）它无法在非fb控制台上设置字体。",,,,,,,,,,,,,,,,,,,,
+115,N/A,通用平台,N/A,N/A,H5 KVM在系统文字界面、系统图形界面以及Java和H5 KVM在BIOS Setup下大小写切换失败,H5 KVM在系统文字界面、系统图形界面以及Java和H5 KVM在BIOS Setup下大小写切换失败,N/A,H5 KVM,"根据参考链接，这是一个Linux bug，它是由将keycode 58映射到CtrlL_Lock引起的。它可以通过在操作系统中发出以下命令来修复。
+
+dumpkey | sed s/CtrlL_Lock/Caps_Lock/| sudo loadkey
+https://unix.stackexchange.com/questions/136817/caps-lock-led-not-working-on-linux-consolehttps://bugzilla.redhat.com/show_bug.cgi?id=1586149",,,,,,,,,,,,,,,,,,,,
+116,N/A,通用平台,N/A,N/A,在Linux 下面（redhat 7.6）使用QEMU 安装Windows2019 虚拟机蓝屏 ,在Linux 下面（redhat 7.6）使用QEMU 安装Windows2019 虚拟机蓝屏 ,N/A,QEMU,将CPU配置成opteron_G2和G3可解决虚拟机蓝屏问题，G1无法使用原因为windows与虚拟化兼容性导致,,,,,,,,,,,,,,,,,,,,
+117,Reboot,海光平台,N/A,N/A,localhost gdm: GLib: g_hash_table_find: assertion 'version == hash_table->version' failed,g_hash_table_find,,,g_hash_table_find:调用给定函数以获取GHashTable 直到predicate返回中的键/值对TRUE。该函数被传递每对的键和值，以及给定的user_data参数。哈希表在迭代时可能不会被修改,,,,,,,,,,,,,,,,,,,,
+118,Reboot,海光平台,N/A,N/A,localhost journal: Error checking authorization for action id org.freedesktop.packagekit.trigger-offline-update: GDBus.Error:org.freedesktop.DBus.Error.NoReply: Message recipient disconnected from message bus without replying,GDBus.Error:org.freedesktop.DBus.Error.NoReply,GDBus.Error:org.freedesktop.DBus.Error.NoReply,N/A,"该错误表示在 DBUS 通信中无法与通信目的地进行数据传输和接收。它发生在系统启动和关闭时，似乎polkitd start和end发生在NetworkManager的启动时间附近。在这种情况下，您可以放心地忽略这些错误;
+https://access.redhat.com/solutions/2818731",,,,,,,,,,,,,,,,,,,,
+119,Reboot,海光平台,N/A,N/A,localhost network: [FAILED],network FAILED,,,,,,,,,,,,,,,,,,,,,,,
+120,Reboot,海光平台,N/A,N/A,"localhost dracut: microcode_ctl: kernel version "".0-elx86_64"" failed early load check for ""intel-06-4f-01"", skipping",,,,,,,,,,,,,,,,,,,,,,,,
+121,DC,海光平台,N/A,N/A,kernel: tsc: Marking TSC unstable due to check_tsc_sync_source failed,Marking TSC,N/A,Marking TSC,"硬件问题，更换问题硬件解决
+https://access.redhat.com/solutions/432373",,,,,,,,,,,,,,,,,,,,
+122,N/A,通用平台,显卡,N/A,nvidia: probe of 0000:4b:00.0 failed with error -1,nvidia: probe of failed with error,N/A,nvidia,,,,,,,,,,,,,,,,,,,,,
+123,Hotplug,通用平台,SSD,N/A,[Firmware Warn]: GHES: Failed to read error status block!,GHES Failed to read error status block,N/A,GHES: Failed to read error status block,0PYH001031-T01.bin版BIOS屏蔽了NVME相关CE，更新后解决,,,,,,,,,,,,,,,,,,,,
+124,N/A,通用平台,N/A,N/A,"exit_boot() failed !
+efi_main() failed！","exit_boot failed
+efi_main failed",N/A,"exit_boot() failed
+efi_main() failed","在调用efi_exit_boot_services()之前分配e820缓冲区,可解决该问题，8.1及以上版本已修复该问题，或者更新内核版本至4.18.0-147.24.2.el8及以上
+https://access.redhat.com/solutions/5091541",,,,,,,,,,,,,,,,,,,,
+125,N/A,通用平台,N/A,N/A,[Firmware Warn]: HEST: Duplicated hardware error source ID: 4096,HEST: Duplicated hardware error source ID,N/A,,HEST问题为AMI代码BUG，移除部分AMI的Porting后问题不复现，需要更新BIOS解决,,,,,,,,,,,,,,,,,,,,
+126,FIO,通用平台,HDD,N/A,"[35400.281895] sd 0:0:0:0: [sda] tag#107 Sense Key : Medium Error [current]
+[35400.281900] sd 0:0:0:0: [sda] tag#107 Add. Sense: Unrecovered read error
+[35400.281908] blk_update_request: critical medium error, dev sda, sector 1043853678","Sense Key : Medium Error
+Add. Sense: Unrecovered read error
+blk_update_request: critical medium error",N/A,"Sense Key : Medium Error
+Add. Sense: Unrecovered read error
+blk_update_request: critical medium error",磁盘扇区错误，更换硬盘后未复现（东芝 MG08ACA16TE 16T 7.2k 3.5 SATA 6Gb 硬盘 54000932）,,,,,,,,,,,,,,,,,,,,
+127,memtester,通用平台,HCA卡,N/A,"Nov 8 17:38:22 bogon kernel: mlx5_core 0000:25:00.1: poll_health:838:(pid 6273): Fatal error 1 detected
+Nov 8 17:38:22 bogon kernel: mlx5_core 0000:25:00.1: print_health_info:457:(pid 6273): assert_var[0] 0xffffffff
+Nov 8 17:38:22 bogon kernel: mlx5_core 0000:25:00.1: print_health_info:457:(pid 6273): assert_var[1] 0xffffffff
+Nov 8 17:38:22 bogon kernel: mlx5_core 0000:25:00.1: print_health_info:457:(pid 6273): assert_var[2] 0xffffffff
+Nov 8 17:38:22 bogon kernel: mlx5_core 0000:25:00.1: print_health_info:457:(pid 6273): assert_var[3] 0xffffffff
+Nov 8 17:38:22 bogon kernel: mlx5_core 0000:25:00.1: print_health_info:457:(pid 6273): assert_var[4] 0xffffffff
+Nov 8 17:38:22 bogon kernel: mlx5_core 0000:25:00.1: print_health_info:460:(pid 6273): assert_exit_ptr 0xffffffff
+Nov 8 17:38:22 bogon kernel: mlx5_core 0000:25:00.1: print_health_info:462:(pid 6273): assert_callra 0xffffffff
+Nov 8 17:38:22 bogon kernel: mlx5_core 0000:25:00.1: print_health_info:464:(pid 6273): fw_ver 65535.65535.65535
+Nov 8 17:38:22 bogon kernel: mlx5_core 0000:25:00.1: print_health_info:465:(pid 6273): hw_id 0xffffffff
+Nov 8 17:38:22 bogon kernel: mlx5_core 0000:25:00.1: print_health_info:466:(pid 6273): irisc_index 255
+Nov 8 17:38:22 bogon kernel: mlx5_core 0000:25:00.1: print_health_info:468:(pid 6273): synd 0xff: unrecognized error
+Nov 8 17:38:22 bogon kernel: mlx5_core 0000:25:00.1: print_health_info:469:(pid 6273): ext_synd 0xffff
+Nov 8 17:38:22 bogon kernel: mlx5_core 0000:25:00.1: print_health_info:471:(pid 6273): raw fw_ver 0xffffffff
+Nov 8 17:38:22 bogon kernel: mlx5_core 0000:25:00.1: mlx5_health_try_recover:379:(pid 21336): handling bad device here
+Nov 8 17:38:22 bogon kernel: mlx5_core 0000:25:00.1: mlx5_error_sw_reset:239:(pid 21336): start
+Nov 8 17:38:23 bogon kernel: mlx5_core 0000:25:00.1: NIC IFC still 7 after 1000ms.
+Nov 8 17:38:23 bogon kernel: mlx5_core 0000:25:00.1: mlx5_error_sw_reset:272:(pid 21336): end
+
+Nov 8 17:39:29 bogon kernel: mlx5_core 0000:25:00.1: mlx5_health_try_recover:382:(pid 21336): health recovery flow aborted, PCI reads still not working
+Nov 8 17:39:29 bogon kernel: mlx5_core 0000:25:00.1: health_recover_work:409:(pid 21336): Health recovery failed
+Nov 8 17:39:32 bogon kernel: mlx5_core 0000:25:00.0: mlx5_health_try_recover:382:(pid 21800): health recovery flow aborted, PCI reads still not working
+Nov 8 17:39:32 bogon kernel: mlx5_core 0000:25:00.0: health_recover_work:409:(pid 21800): Health recovery failed","Fatal error detected，Health recovery failed，health recovery flow aborted, PCI reads still not working",N/A,"Fatal error detected
+Health recovery failed
+health recovery flow aborted, PCI reads still not working","该问题为海光CPU与PCIe设备建立通信时的TxEQ等参数有关。bug根源在于海光处理器端，问题彻底解决还须海光端处理，参考此前处理方案，MLX尝试制作了一版debug FW可规避该报错，更新debug fw后问题未再复现
+（BUG ID：0140560）",,,,,,,,,,,,,,,,,,,,
+128,N/A,通用平台,N/A,N/A,meclog:Family 6Model 6a CPU:only decoding architectural errors,architectural errors,,meclog：Family 6Model 6a CPU：only decoding architectural errors,"在处理processor内部的报错信息时，对错误所在cpu判断有误，然后发送给bmc sel。逻辑处理有误，修复对错误所在cpu的逻辑处理，更新BIOS后未复现
+(BUG ID:0140340)",,,,,,,,,,,,,,,,,,,,
+129,reboot,通用平台,CPU,N/A,"kernel:mce:[hardware Error]:Machine check events logged
+kernel:mce:[hardware Error]:CPU5:Machine Check:0 Bank 3:8c20004000011179
+kernel:mce:[hardware Error]:TSC 0 ADDR 3F5404F200 MISC 2014285
+kernel:[Firmware Warn]:GHES:Failed to read error status block",hardware Error GHES  Failed to read error status block,N/A,hardware Error：Machine check events logged,"在处理processor内部的报错信息时，对错误所在cpu判断有误，然后发送给bmc sel。逻辑处理有误，修复对错误所在cpu的逻辑处理，更新BIOS后未复现
+(BUG ID:0140340)",,,,,,,,,,,,,,,,,,,,
+130,AC,通用平台,N/A,N/A,kernel: ipmi_si IPI0001:00: Interface detection failed,ipmi_si Interface detection failed,N/A,kernel: ipmi_si Interface detection failed,"从log来看，内核代码代表数据错误7，数据错误应该出现在拷贝flash数据到内存，可能和SPI设置有关，需要更新BMC版本，对BMC进行spi flash降频设置
+（BUG ID:0138962 ）",,,,,,,,,,,,,,,,,,,,
+131,DC,通用平台,N/A,N/A,efi_bgrt: Ignoring BGRT: failed to map image memory,BGRT failed to map image memory,N/A,efi_bgrt: Ignoring BGRT: failed to map image memory,"BGRT Table为存放BIOS logo的ACPI Table,codebase升级联动ACPI模块升级
+(BUG ID:45088)",,,,,,,,,,,,,,,,,,,,
+132,N/A,海光平台,N/A,N/A,Ubuntu CSV虚拟机启动失败，报错：stack smashing detected: terminated,stack smashing detected,N/A,stack smashing detected,增加 --disable-stack-protector， 去掉 --enable-debug，重新编译qemu即可启动csv虚拟机。,,,,,,,,,,,,,,,,,,,,
+133,N/A,海光平台,N/A,N/A,ccp 0000:25:00.1: SEV: failed to INIT error 0x13,SEV failed to INIT error,N/A,SEV,SEV功能，是AMD 针对虚拟化内存进行加密保护，主要防止虚拟机内存免受物理攻击。如果系统使用不涉及虚拟化服务，可将此功能进行关闭,,,,,,,,,,,,,,,,,,,,
+134,N/A,海光平台,N/A,N/A,systemd[1]: Failed to read /etc/label/hostSM: No such file or directory, Failed to read /etc/label/hostSM,No such file or directory,N/A,系统缺少配置文件/etc/label/hostSM。这不是错误，而是一条提示信息。,,,,,,,,,,,,,,,,,,,,
+135,N/A,海光平台,网卡,N/A,"NetworkManager[28296]: <info>  [1647339565.3441] device (enp37s0f3u1u2c2): state change: ip-config -> failed (reason 'ip-config-unavailable', sys-iface-state: 'managed')",NetworkManager device state change  ip-config failed,NetworkManager device state change  ip-config failed,N/A,这是一条正常的日志信息，显示网卡设备的状态转换,,,,,,,,,,,,,,,,,,,,
+136,N/A,海光平台,网卡,N/A,NetworkManager[28296]: <warn>  [1647339565.3454] device (enp37s0f3u1u2c2): Activation: failed for connection 'enp37s0f3u1u2c2',NetworkManager device Activation: failed for connection,NetworkManager device Activation: failed for connection,N/A,这是一条正常的日志信息，显示网卡设备的状态转换,,,,,,,,,,,,,,,,,,,,
+137,N/A,海光平台,N/A,N/A,localhost rngd[998]: Failed to init entropy source hwrng,Failed to init entropy source hwrng,N/A,Failed to init entropy source hwrng,"1.服务器缺少hwrng(Hardware RNG Device)设备。执行rngd -l，可以显示系统中所有的rng设备。如果没有hwrng设备，可以修改配置文件rngd.service，忽略该设备
+2.修改文件/usr/lib/systemd/system/rngd.service，ExecStart=/sbin/rngd -f修改为ExecStart=/sbin/rngd -f -x hwrng",,,,,,,,,,,,,,,,,,,,
+138,N/A,海光平台,N/A,N/A,localhost systemd-udevd[3426]: Process '/sbin/modprobe -bv sg' failed with exit code 1.,Process /sbin/modprobe -bv sg failed with exit code ,N/A,Process '/sbin/modprobe -bv sg failed with exit code ,"initramfs中缺少驱动sg.ko导致，解决方式如下：
+/etc/dracut.conf中增加add_drivers+=""sg""，然后执行mkinitrd /boot/initramfs-4.19.113-15.nfs4.x86_64.img 4.19.113-15.nfs4.x86_64 更新initramfs",,,,,,,,,,,,,,,,,,,,
+139,N/A,海光平台,N/A,N/A,localhost systemd-vconsole-setup[13770]: KD_FONT_OP_GET failed while trying to get the font metadata: Function not implemented,KD_FONT_OP_GET failed, systemd-vconsole-setup,N/A,"systemd-vconsole-setup.service服务启动错误信息，系统内缺少合适的console fonts。此错误不影响系统正常使用
+安装适当的console font，修改配置文件/etc/vconsole.conf，重新启动服务即可",,,,,,,,,,,,,,,,,,,,
+140,N/A,海光平台,N/A,N/A,abrt-upload-watch.service: Failed with result 'exit-code'.,abrt-upload-watch.service Failed with result exit-code,N/A,abrt-upload-watch.service failed,"abrt服务配置项不全导致，系统缺陷问题，后续版本修复，解决方法如下：
+修改配置文件/etc/abrt/abrt.conf ，将注释#WatchCrashdumpArchiveDir = /var/spool/abrt-upload 放开，重启服务即可",,,,,,,,,,,,,,,,,,,,
+141,N/A,海光平台,N/A,N/A,Failed to listen on SSSD PAM Service responder private socket.,Failed to listen on SSSD PAM Service,N/A,SSSD PAM Service,"sssd-pam-priv.socket服务启动错误信息，sssd缺少配置文件 /etc/ssd/ssd.conf，解决方式如下：创建sssd配置文件/etc/sssd/sssd.conf，修改持有者及权限
+chmod 600 /etc/sssd/sssd.conf
+chown root:root /etc/sssd/sssd.conf，重启启动服务即可
+结果显示:/etc/sssd/sssd.conf参考配置如下：
+[domain/LDAP]
+cache_credentials = true
+debug_level = 9
+[sssd]
+debug_level = 9
+[nss]
+debug_level = 9
+[pam]
+debug_level = 9
+[ssh]
+debug_level = 9",,,,,,,,,,,,,,,,,,,,
+142,N/A,海光平台,N/A,N/A,sssd-pam.socket: Job sssd-pam.socket/start failed with result 'dependency'.,sssd-pam.socket failed,N/A,sssd-pam.socket service,"sssd-pam-priv.socket服务启动错误信息，sssd缺少配置文件 /etc/ssd/ssd.conf，解决方式如下：创建sssd配置文件/etc/sssd/sssd.conf，修改持有者及权限
+chmod 600 /etc/sssd/sssd.conf
+chown root:root /etc/sssd/sssd.conf，重启启动服务即可
+结果显示:/etc/sssd/sssd.conf参考配置如下：
+[domain/LDAP]
+cache_credentials = true
+debug_level = 9
+[sssd]
+debug_level = 9
+[nss]
+debug_level = 9
+[pam]
+debug_level = 9
+[ssh]
+debug_level = 9",,,,,,,,,,,,,,,,,,,,
+143,N/A,海光平台,N/A,N/A,localhost systemd[1]: Failed to start Subversion protocol daemon.,Failed to start Subversion protocol daemon,Subversion,N/A,svn server服务没有正常启动，不影响系统使用，可忽略,,,,,,,,,,,,,,,,,,,,
+144,N/A,海光平台,N/A,N/A,localhost libvirtd[29207]: 2022-03-15 10:39:08.060+0000: 29439: error : virGetUserID:1043 : invalid argument: Failed to parse user 'tss',Failed to parse user tss,N/A,parse user 'tss',"系统缺少用户tss。参考配置文件/etc/libvirt/qemu.conf，tss由trousers创建。
+方法：执行yum install trousers安装软件包trousers。 ",,,,,,,,,,,,,,,,,,,,
+145,N/A,海光平台,N/A,radvd,"localhost radvd[30323]: /etc/radvd.conf:19 error: syntax error, unexpected $end, expecting T_INTERFACE",radvd error syntax error,N/A,radvd error syntax error,radvd服务启动错误，radvd是IPv6路由相关的服务，需要IPv6网络，且需要正确配置/etc/radvd.conf。建议执行systemctl disable radvd.service，取消radvd服务开机自启动。,,,,,,,,,,,,,,,,,,,,
+146,N/A,海光平台,N/A,bluez5,"E: [pulseaudio] bluez5-util.c: GetManagedObjects() failed: org.freedesktop.DBus.Error.NoReply: Did not receive a reply. Possible causes include: the remote application did not send a reply, the message bus security policy blocked the reply, the reply timeout expired, or the network connection was broken.", bluez5-util.c GetManagedObjects failed org.freedesktop.DBus.Error,N/A,bluez5-util.c GetManagedObjects failed ,"系统在pulseaudio启动时，启用了蓝牙模块，但硬件未支持，规避方式如下：
+在/etc/pulse/default.pa配置文件中，移除蓝牙模块的加载：
+### Automatically load driver modules for Bluetooth hardware
+.ifexists module-bluetooth-policy.so
+unload-module module-bluetooth-policy
+.endif
+.ifexists module-bluetooth-discover.so
+unload-module module-bluetooth-discover
+.endif",,,,,,,,,,,,,,,,,,,,
+147,N/A,海光平台,N/A,kdumpctl ,failed to INIT error 0x13,crashkernel reservation failed kdumpctl No memory reserved for crash kernel,N/A,crashkernel reservation failed kdumpctl ,"与kdump配置的预留内存有关，这台机器kdump预留内存为2048M，不合理。
+解决方案：方案1：修改grub.conf文件，配置启动参数crashkernel=，设置为256M到1024M之间的数值。
+方案2：安装系统时，配置kdump内存， 选择手动分配  大小介于256M和1024M之间即可。
+备注：后续发布的系统会优化kdump预留内存，保证预留内存值合理。",,,,,,,,,,,,,,,,,,,,
+148,N/A,海光平台,N/A,N/A,Failed to read /etc/label/hostSM: No such file or directory,Failed to read /etc/label/hostSM,Failed to read /etc/label/hostSM,N/A,"系统缺少配置文件/etc/label/hostSM。这不是错误，而是一条提示信息。
+这是一条提示信息，不影响系统功能",,,,,,,,,,,,,,,,,,,,
+149,N/A,海光平台,N/A,rdisc,rdisc.service: Failed with result 'exit-code'.,rdisc.service Failed with result exit-code,N/A,rdisc.service Failed,"rdisc本地路由发现服务，通过224.0.0.2广播地址探测内网路由，默认尝试3次探测，失败后自动退出，不应系统使用，规避方案如下：
+方案1：修改/usr/lib/systemd/system/rdisc.service配置文件，ExecStart=/sbin/rdisc -s修改为ExecStart=/sbin/rdisc -f。-s表示探测三次，探测不到则失败退出；-f表示一直探测。
+方案2：如果不需要rdisc服务，可以执行systemctl disable rdisc.service，取消rdisc服务开机自启动。",,,,,,,,,,,,,,,,,,,,
+150,N/A,海光平台,N/A,rdisc,Failed to start rdisc daemon which discovers routers on the local subnet.,Failed to start rdisc daemon,N/A,rdisc.service Failed,"rdisc本地路由发现服务，通过224.0.0.2广播地址探测内网路由，默认尝试3次探测，失败后自动退出，不应系统使用，规避方案如下：
+方案1：修改/usr/lib/systemd/system/rdisc.service配置文件，ExecStart=/sbin/rdisc -s修改为ExecStart=/sbin/rdisc -f。-s表示探测三次，探测不到则失败退出；-f表示一直探测。
+方案2：如果不需要rdisc服务，可以执行systemctl disable rdisc.service，取消rdisc服务开机自启动。",,,,,,,,,,,,,,,,,,,,
+151,N/A,海光平台,N/A,chrony,chrony-wait.service: Failed with result 'timeout'.,chrony-wait.service  Failed timeout,N/A,chrony-wait.service  Failed timeout,"chrony是时间同步服务，无法连接到时间服务器，服务启动超时导致失败。
+方案：修改/etc/chrony.conf中的时间服务器，pool 2.NFS.pool.ntp.org iburst修改为pool 2.centos.pool.ntp.org iburst，且保证服务器可以连接互联网。",,,,,,,,,,,,,,,,,,,,
+152,N/A,海光平台,HDD,N/A,"sd 12:0:23:0: [sdb] Synchronize Cache(10) failed: Result: hostbyte=DID_BAD_TARGET driverbyte=DRIVER_OK
+Device: /dev/sda [SAT], open() of ATA device failed: No such device",Synchronize Cache failed,Synchronize Cache failed,N/A,"系统日志信息是正确的，它准确的反应了用户对磁盘操作的全过程，提示信息
+storcli 指令将机器中的 JBOD 硬盘设置为 UG 后，该磁盘实际处于不可用状态",,,,,,,,,,,,,,,,,,,,
+153,N/A,海光平台,串口卡,N/A,"serial 0000:03:00.0: Couldn't register serial port d020, irq 36, type 0, error -28",register serial error -28,N/A,register serial error -28,"串口卡设备报错，0000:03:00.0设备为三泰SER6456A串口卡，按照以下方法可以解决：
+在/etc/default/grub中添加8250.nr_uarts=32，指令如下：
+sed -i 's/GRUB_CMDLINE_LINUX_DEFAULT=""splash quiet ""/GRUB_CMDLINE_LINUX_DEFAULT=""splash quiet 8250.nr_uarts=32 ""/g' /etc/default/grub
+update-grub",,,,,,,,,,,,,,,,,,,,
+154,N/A,海光平台,N/A,N/A,"cma: cma_alloc: alloc failed, req-size: 1024 pages, ret: -12",cma_alloc alloc failed,cma_alloc alloc failed,N/A,"这个报错对系统功能没有影响
+nvme驱动初始化的时候申请了4M（1024PAGE）的CMA地址，但是剩余的CMA地址已经不足4M了。不能从CMA申请内存还可以从其他地方申请内存",,,,,,,,,,,,,,,,,,,,
+155,reboot,FT平台,N/A,N/A,i8042: i8042 get acpi id: KBCI8042 failed.,i8042: i8042 get acpi id: KBCI8042 failed.,i8042: i8042 get acpi id: KBCI8042 failed.,N/A,ps鼠键控制器初始化失败，如果没接ps鼠标键盘控制器和它们没有通信可能会报这个，不影响系统使用,,,,,,,,,,,,,,,,,,,,
+156,Reboot,LX,N/A,N/A,"XIO: fatal IO error 11 (Resource temporarily unavailable) on X server "":0""",fatal IO error 11,fatal IO error 11,N/A,reboot报错为系统下应用报错，对系统使用无影响,,,,,,,,,,,,,,,,,,,,
+157,Reboot,LX,N/A,N/A,NetworkManager[1721]: <warn> [1620616158.3202] error requesting auth for org.freedesktop.NetworkManager.reload: Authorization check failed,error requesting auth for org.freedesktop.NetworkManager.reload,error requesting auth for org.freedesktop.NetworkManager.reload,N/A,reboot报错为系统下应用报错，对系统使用无影响,,,,,,,,,,,,,,,,,,,,
+158,Reboot,LX,N/A,N/A,systemd-udevd[1510]: error opening ATTR{/sys/devices/pci0000:00/0000:00:0a.0/0000:02:00.0/usb5/5-2/5-2.4/5-2.4:1.0/power/wakeup} for writing: Permission denied,systemd-udevd[1510]: error opening ATTR{,systemd-udevd[1510]: error opening ATTR{,N/A,reboot报错为系统下应用报错，对系统使用无影响,,,,,,,,,,,,,,,,,,,,
+159,Reboot,LX,N/A,N/A,Failed to readlink (/proc/2056/exe): No such file or directory,Failed to readlink (/proc/2056/exe): No such file or directory,Failed to readlink (/proc/2056/exe): No such file or directory,N/A,reboot报错为系统下应用报错，对系统使用无影响,,,,,,,,,,,,,,,,,,,,
+160,Reboot,LX,N/A,N/A,WARNING: Application 'mate-settings-daemon.desktop' failed to register before timeout,Failed to readlink (/proc/2056/exe): No such file or directory,Failed to readlink (/proc/2056/exe): No such file or directory,N/A,reboot报错为系统下应用报错，对系统使用无影响,,,,,,,,,,,,,,,,,,,,
+161,LTP,FT平台,N/A,N/A,"float_exp_log: page allocation failure: order:0, mode:0x2200000",failed to register before timeout,failed to register before timeout,N/A,reboot报错为系统下应用报错，对系统使用无影响,,,,,,,,,,,,,,,,,,,,
+162,LTP,FT平台,N/A,N/A,xhci_hcd 0000:06:00.0: ERROR Transfer event TRB DMA ptr not part of current TD ep_index 2 comp_code 13,ERROR Transfer event TRB DMA ptr not part of current TD,ERROR Transfer event TRB DMA ptr not part of current TD,N/A,"由于硬件通信超时，导致xhci驱动认为硬件HW异常而主动died；
+已确认社区内核未有这个问题，怀疑设备已经针对该异常有修复操作，此问题不影响客户正常使用",,,,,,,,,,,,,,,,,,,,
+163,LTP,LX平台,HDD,N/A,"print_req_error: I/O error, dev nvme0n1","print_req_error: I/O error, dev nvme0n1","print_req_error: I/O error, dev nvme0n1",N/A,"关闭swap分区可解决此现象操作如下：
+echo 3 > /proc/sys/vm/drop_caches
+sync
+sysctl vm.swappiness=0
+swapoff -a",,,,,,,,,,,,,,,,,,,,
+164,LTP,FT平台,主板,N/A,ata3: SError: { PHYRdyChg CommWake },ata3: SError: { PHYRdyChg CommWake },N/A,ata3: SError: { PHYRdyChg CommWake },HDD到SATA HOST链路有问题，尝试更换HDD以及重新插拔SATA cable，更换相同品牌的HDD问题解决,,,,,,,,,,,,,,,,,,,,
+165,Reboot,FT平台,N/A,N/A,Report Error: miscompare : DIMM Unknown : 1 : 2248s,"Report Error: miscompare : DIMM Unknown : 1 : 2248s
+",N/A,Report Error,单板问题，C259、C264、C230、C235（内存供电相关电容）焊接不正常，重新焊接以上电容解决,,,,,,,,,,,,,,,,,,,,
+166,Reboot,FT平台,N/A,N/A,"Hardware Error: miscompare on CPU 0(0x1) at 0x7ee8fa8038(0x2562da8038:DIMM Unknown): read:0xffffffff00000000, reread:0xffffffff00000000 expected:0x0000000200000002","Hardware Error: miscompare on CPU 0(0x1) at 0x7ee8fa8038(0x2562da8038:DIMM Unknown): read:0xffffffff00000000, reread:0xffffffff00000000 expected:0x0000000200000002",N/A,Hardware Error,单板问题，C259、C264、C230、C235（内存供电相关电容）焊接不正常，重新焊接以上电容解决,,,,,,,,,,,,,,,,,,,,
+167,SAT,FT平台,主板,N/A,sugon-L300-G30 systemd[1]: Failed to start LSB: AppArmor initialization.,Failed to start LSB: AppArmor initialization,Failed to start LSB: AppArmor initialization,N/A,reboot下出现的报错为应用报错，对系统的正常使用暂无影响,,,,,,,,,,,,,,,,,,,,
+168,FIO,FT平台,硬件,N/A,sugon-F300-G30 kernel: [ 0.789196][ 2] cpu cpu0: failed to add opps to the device,cpu cpu0: failed to add opps to the device,N/A,cpu cpu0: failed to add opps to the device,"原因：DSDT里面的配置错误。
+解决方案：BIOS修改DSDT配置解决该问题",,,,,,,,,,,,,,,,,,,,
+169,DC,FT平台,N/A,N/A,"ata2: reset failed (errno=-32), retrying in 33 secs",reset failed；COMRESET failed,N/A,reset failed；COMRESET failed,拔掉智能背板上37000730安费诺R-4509 85cm 4SATA转MiniSASHD线缆，跑FIO测试，dmesg下不再产生error 日志,,,,,,,,,,,,,,,,,,,,
+170,DC,FT平台,N/A,N/A,i8042: i8042 get acpi id: KBCI8042 failed.,"add driver hardware_error_device
+i8042 get acpi id: KBCI8042 failed",N/A,"hardware_error_device
+i8042 get acpi id: KBCI8042 failed","报问题的地方为0.527s，此时USB尚未加载
+[ 0.527969] i8042: i8042 get acpi id: KBCI8042 failed.
+
+[ 2.637366] usb 1-1.4.4: new low-speed USB device number 5 using xhci_hcd
+[ 2.768999] usb 1-1.4.4: New USB device found, idVendor=1c4f, idProduct=0027, bcdDevice= 1.16
+[ 2.769001] usb 1-1.4.4: New USB device strings: Mfr=1, Product=2, SerialNumber=0
+[ 2.769003] usb 1-1.4.4: Product: USB Keyboard
+[ 2.769005] usb 1-1.4.4: Manufacturer: SIGMACHIP 
+根据飞腾ACPI描述规范，KBCI8042 是指EC芯片下挂载的键盘。
+I8042是EC芯片，多用于笔记本电脑等便携设备。
+目前曙光设计主板没有使用EC芯片
+hardware_error_device是add_driver的打印，name里有error，不是错误OS通过修改内核可隐藏error日志
+get acpi failed这个设备是intel键盘设备的报错，这个芯片在主板上，连接键盘的，从日志来看没用上。内核检测到设备了才会去加载，但是实际上的设备没有，只是个壳被检查到了所以有这个log。ARM机器上不管有没有设备都会走到这里。这个log隐藏不会并入内核主线，只单独提供给曙光
+通过修改内核，屏蔽OS下信息这种方式，由于后续不会得到麒麟的维护",,,,,,,,,,,,,,,,,,,,
+171,fio2.1,LX平台,SAS硬盘,N/A,"localhost kernel: blk_update_request: I/O error, dev sdw, sector 12675200","blk_update_request: I/O error, dev sdw, sector 12673408",N/A,"kernel: blk_update_request: I/O error, dev sdw, sector 12413184",硬盘WriteUnder错误（写操作返回的数据少于要写入的block数）,,,,,,,,,,,,,,,,,,,,
+172,reboot,LX平台,bmc USB虚拟设备,N/A,"Jun 8 22:02:27 288485PVT4-3 kernel: hub 1-14:1.0: config failed, hub has too many ports! (err -19)","hub 1-14:1.0: config failed, hub has too many ports! (err -19)",N/A,"config failed
+err -19","系统下执行reboot测试，日志中有关于bmc SOC芯片usb hub的报错config failed, hub has too many ports!",,,,,,,,,,,,,,,,,,,,
+173,reboot,LX平台,N/A,firewalld,"localhost firewalld[647]: WARNING: ICMP type 'failed-policy' is not supported by the
+kernel for ipv6",localhost firewalld[647]: WARNING: ICMP type 'failed-policy' is not supported by the,N/A,ICMP type 'failed-policy' is not supported by the kernel for ipv6,OS防火墙服务报错警告，ICMP不支持ipv6,,,,,,,,,,,,,,,,,,,,
+174,reboot,LX平台,N/A,gnome-session,localhost gnome-settings-daemon: ObjectStore.cpp(59): Failed to enumerate object store in /var/lib/softhsm/tokens/,localhost gnome-settings-daemon: ObjectStore.cpp(59): Failed to enumerate object store,Failed to enumerate,N/A,Linux桌面服务报错,,,,,,,,,,,,,,,,,,,,
+175,reboot,LX平台,硬盘,N/A,"EXT4-fs error (device sda2): ext4_mb_generate_buddy:757: group 706, block bitmap and bg descriptor inconsistent: 28690 vs 28669 free clusters",EXT4-fs error mb_generate_buddy block bitmap and bg descriptor inconsistent free clusters,N/A,EXT4-fs error,"硬盘文件受损导致。可使用以下指令进行修复：
+e2image -r /dev/sda - | bzip2 > sda.e2i.bz2
+执行e2fsck -fp /dev/<device>修复文件系统
+如果报错盘为系统，需要在另一个系统下操作，修复该报错盘。
+如方案无效可能是硬盘被损坏，建议更换硬盘尝试",,,,,,,,,,,,,,,,,,,,
+176,reboot,LX平台,硬盘,N/A,EXT4-fs (sda2): error count since last fsck: 655,EXT4-fs (sda2): error count since last fsck: 655,N/A,EXT4-fs (sda2): error count since last fsck,"硬盘文件受损导致。可使用以下指令进行修复：
+e2image -r /dev/sda - | bzip2 > sda.e2i.bz2
+执行e2fsck -fp /dev/<device>修复文件系统
+如果报错盘为系统，需要在另一个系统下操作，修复该报错盘。
+如方案无效可能是硬盘被损坏，建议更换硬盘尝试",,,,,,,,,,,,,,,,,,,,
+177,reboot,LX平台,硬盘,N/A,EXT4-fs (sda2): last error at time 1572312799: ext4_mb_generate_buddy:757,EXT4-fs (sda2): last error at time 1572312799: ext4_mb_generate_buddy:757,N/A,EXT4-fs (sda2): last error at time 1572312799: ext4_mb_generate_buddy,"硬盘文件受损导致。可使用以下指令进行修复：
+e2image -r /dev/sda - | bzip2 > sda.e2i.bz2
+执行e2fsck -fp /dev/<device>修复文件系统
+如果报错盘为系统，需要在另一个系统下操作，修复该报错盘。
+如方案无效可能是硬盘被损坏，建议更换硬盘尝试",,,,,,,,,,,,,,,,,,,,
+178,reboot,LX平台,N/A,DMI,dmi: Firmware registration failed,Firmware registration failed,dmi: Firmware registration failed,N/A,"The issue does not relate to a firmware registration issue, but rather to a minor
+issue creating a sysfs file needed by DMI，可忽略",,,,,,,,,,,,,,,,,,,,
+179,reboot,LX平台,N/A,libvirtd虚拟化服务,libvirtd:  1427: warning : virQEMUCapsInit:1197 : Failed to get host CPU cache info,Failed to get host CPU cache info,Failed to get host CPU cache info,N/A,lscpu可以获取到CPU缓存信息，并且查看libvirtd服务正常。尝试创建虚拟机也可正常获取CPU信息。推断OS qemu信息库没有该CPU相关信息,,,,,,,,,,,,,,,,,,,,
+180,reboot,LX平台,N/A,libvirtd虚拟化服务,libvirtd: .077+0000: 1427: warning : umlCapsInit:73 : Failed to get host CPU cache info,Failed to get host CPU cache info,Failed to get host CPU cache info,N/A,lscpu可以获取到CPU缓存信息，并且查看libvirtd服务正常。尝试创建虚拟机也可正常获取CPU信息。推断OS qemu信息库没有该CPU相关信息,,,,,,,,,,,,,,,,,,,,
+181,reboot,LX平台,N/A,虚拟桥,NetworkManager[1331]: <warn>  (virbr0-nic): failed to find device 9 'virbr0-nic' with udev,failed to find device 9 'virbr0-nic' with udev,failed to find device 9 'virbr0-nic' with udev,N/A,"1.检查网络是否连接正常
+2.在udev中检查是否有device 9“virbr0-nic”设备文件，如没有需根据实际情况检查之前是否在该系统下插拔过网卡，导致udev下产生了缓存文件。如果有，需检查与物理网络的对应关系。",,,,,,,,,,,,,,,,,,,,
+182,reboot,LX平台,N/A,应用程序,mate-session[1587]: WARNING: Could not launch application 'wps-office-update.desktop': Unable to start application Failed to execute child process“/home/gaoyalong/workspace_0313/wps/build_debug/WPSOffice/office6/wtool/wpsupdate”,Failed to execute child process,"Could not launch application 'wps-office-update.desktop': Unable to start
+application: Failed to execute child process",N/A,无法启动应用程序“wps-office”导致，可忽略,,,,,,,,,,,,,,,,,,,,
+183,reboot,LX平台,系统文件,N/A,"systemd-fsck: /dev/sda2 contains a file system with errors, check forced.",systemd-fsck: /dev/sda2 contains a file system with errors,N/A,"systemd-fsck: /dev/sda2 contains a file system with errors, check forced.","硬盘文件受损导致。可使用以下指令进行修复：
+e2image -r /dev/sda - | bzip2 > sda.e2i.bz2
+执行e2fsck -fp /dev/<device>修复文件系统
+如果报错盘为系统，需要在另一个系统下操作，修复该报错盘。详情请参考mantis29035",,,,,,,,,,,,,,,,,,,,
+184,reboot,LX平台,系统文件,N/A,systemd-fsck: fsck failed with error code 4.,systemd-fsck: fsck failed with error code 4.,N/A,systemd-fsck: fsck failed with error code 4.,"硬盘文件受损导致。可使用以下指令进行修复：
+e2image -r /dev/sda - | bzip2 > sda.e2i.bz2
+执行e2fsck -fp /dev/<device>修复文件系统
+如果报错盘为系统，需要在另一个系统下操作，修复该报错盘。详情请参考mantis29035",,,,,,,,,,,,,,,,,,,,
+185,reboot,LX平台,N/A,rngd服务,rngd: read error,"rngd,read error",N/A,rngd: read error,rngd工具问题，rngd服务挂死，rngd指令输入失败，可尝试升级对应系统的rngd工具。,,,,,,,,,,,,,,,,,,,,
+186,reboot,LX平台,控制器,N/A,scsi 0:0:0:0: attempting task abort! scmd(ffff8808539101c0),attempting task abort,N/A,attempting task abort,控制器链路问题，需更换控制器或刷新FW进行复测,,,,,,,,,,,,,,,,,,,,
+187,reboot,LX平台,控制器,N/A,mpt3sas_cm0: fault_state(0xd101)!,mpt3sas_cm0: fault_state(0xd101)!,N/A,mpt3sas_cm0: fault_state,会出现磁盘乱序，属控制器问题，需升级FW进行修复,,,,,,,,,,,,,,,,,,,,
+188,reboot,LX平台,控制器,N/A,mpt3sas_cm0: sending diag reset !!,sending diag reset,N/A,sending diag reset,会出现磁盘乱序，属控制器问题，需升级FW进行修复,,,,,,,,,,,,,,,,,,,,
+189,reboot,LX平台,硬盘,N/A,"mpt3sas_cm0: removing handle(0x000c), sas_addr(0x4433221103000000)","mpt3sas_cm0: removing handle(0x000c), sas_addr(0x4433221103000000)",N/A,"mpt3sas_cm0: removing handle(0x000c), sas_addr(0x4433221103000000)","1.硬盘问题导致
+2.出现此报错 sas_addr，多数为硬盘损坏导致。
+3.交叉更换硬盘，验证是否跟随盘走",,,,,,,,,,,,,,,,,,,,
+190,ltp,NA,X server,NA,"journal: kylin-fprint-login.py: Fatal IO error 11 (Resource temporarily unavailable) on X server :0.org.a11y.atspi.Registry: XIO:  fatal IO error 11 (Resource temporarily unavailable) on X server "":0""",kylin-fprint-login.py: Fatal IO error 11 (Resource temporarily unavailable),: Fatal IO error 11 (Resource temporarily unavailable) on X server :0.,N/A,"资源不可用问题，导致这个问题的根源可能有：
+
+1、一个程序中的2个线程互相抢占GUI资源。
+
+2、一个线程中连续次数访问资源，以致cpu响应繁忙",,,,,,,,,,,,,,,,,,,,
+191,Auto_SAT,LX平台,硬盘,N/A,kernel: EXT3-fs (sda1): error: couldn't mount because of unsupported optional features,EXT3-fs (sda1): error: couldn't mount because of unsupported optional features,N/A,EXT3-fs (sda1): error,建议更换硬盘格式,,,,,,,,,,,,,,,,,,,,
+192,LTP/Memtester/SAT,LX平台,NA,NA,"dock_manager_xevent.go:154: x.Error: 3 (BadWindow), sequence: 32674, resource id: 10488434, major code: 2 (ChangeWindowAttributes), min or code: 0","x.Error,BadWindow",N/A,x.Error: 3 (BadWindow),"X Window的属性的ID就是Atom.而BadAtom(invalid Atom
+parameter)就是在修改某一个window属性的时候出错了，属性是命名的类型化数据的集合。窗口系统有一组预定义的属性（例如，窗口的名称、大小提示等），用户可以定义任何其他任意信息并将其与windows关联起来。每个属性都有一个名称，它是一个ISO拉丁语-1字符串。对于每个命名属性，一个唯一标识符（atom）与之关联。属性也有一个类型，例如字符串或整数。这些类型也用原子表示，因此可以定义任意新类型。只有一种类型的数据可以与单个属性名相关联。客户端可以存储和检索与windows关联的属性。出于效率的考虑，使用原子而不是字符串。XInternAtom（）可用于获取属性名称的原子。
+属性也以几种可能的格式之一存储。X服务器可以将信息存储为8位、16位或32位。这允许X服务器按照客户机期望的字节顺序显示数据。",,,,,,,,,,,,,,,,,,,,
+193,LTP,LX平台,NA,Keyboard服务,shortcut_manager.go:617: GrabKeyboard win 71303174 failed: GrabKeyboard Failed status: AlreadyGrabbed,GrabKeyboard win 71303174 failed,N/A,GrabKeyboard win 71303174 failed: GrabKeyboard Failed status: AlreadyGrabbed,"1、建议更换同款键盘
+2、若不是单体问题，更换不同厂家问题",,,,,,,,,,,,,,,,,,,,
+194,Reboot,LX平台,N/A,NA,bamfdaemon[4005]: Got an X error: BadWindow (invalid Window parameter),Got an X error: BadWindow (invalid Window parameter),N/A,X error: BadWindow,"资源不可用问题，导致这个问题的根源可能有：
+
+1、一个程序中的2个线程互相抢占GUI资源。
+
+2、一个线程中连续次数访问资源，以致cpu响应繁忙
+从日志上分析是XIO与bamfdaemon，抢占资源",,,,,,,,,,,,,,,,,,,,
+195,Reboot,LX平台,N/A,NA,bamfdaemon: Fatal IO error 11 (资源暂时不可用) on X server :0.,Fatal IO error 11,Fatal IO error 11 (资源暂时不可用) on X server,N/A,"资源不可用问题，导致这个问题的根源可能有：
+
+1、一个程序中的2个线程互相抢占GUI资源。
+
+2、一个线程中连续次数访问资源，以致cpu响应繁忙
+从日志上分析是XIO与bamfdaemon，抢占资源",,,,,,,,,,,,,,,,,,,,
+196,SAT,LX平台,fingerprint,NA,"sugon-PC dde-authority[8796]: fprint_transaction.go:157: tx(fprint,1) failed to authenticate: The name net.reactivated.Fprint was not provided by any.service files","fprint_transaction.go:157: tx(fprint,1) failed to",N/A,"fprint_transaction.go:157: tx(fprint,1) failed to authenticate","1.指纹识别模块
+2.检查指纹模块没有识别或没有安装导致",,,,,,,,,,,,,,,,,,,,
+197,idle/fio,LX平台,N/A,cdc_ether,sugon-PC vmunix: [10260.181697] cdc_ether: probe of 2-2.2:2.0 failed with error -71,probe of 2-2.2:2.0 failed with error -71,N/A,probe of 2-2.2:2.0 failed with error,cdc_ether驱动usb枚举过程，在cdc_ether的过程中设备的监测失败，更换该口USB设备进行,,,,,,,,,,,,,,,,,,,,
+198,idle/fio,LX平台,N/A,usb,"vmunix: [33501.118346] usb 2-2: device descriptor read/all, error -71",device descriptor read/all,N/A,"device descriptor read/all, error -71","1、先判断是否为键盘单体问题
+2、出现此报错可能是BMC虚拟设备导致，尝试禁用BMC，检查是否复现。",,,,,,,,,,,,,,,,,,,,
+199,idle/fio,LX平台,N/A,usb,"vmunix: [35134.336620] usb 2-2.3: device not accepting address 96, error -71","device not accepting address 96, error -71",N/A,device not accepting address ，error -71,"1、先判断是否为键盘单体问题
+2、出现此报错可能是BMC虚拟设备导致，尝试禁用BMC，检查是否复现。",,,,,,,,,,,,,,,,,,,,
+200,fio,LX平台,Loongson Technology LLC Gigabit Ethernet Controller,N/A,stmmaceth 0000:00:03.0: stmmac_dvr_probe: MDIO bus (id: 24) registration failed,MDIO bus (id: 24) registration failed,N/A,MDIO bus (id: 24) registration failed,"1.龙芯内置网络芯片设备报错
+2.因为自研主板没有给龙芯内置网络芯片做接口，导致OS与芯片无法完成通信导致",,,,,,,,,,,,,,,,,,,,
+201,fio,LX平台,网讯网卡,N/A,ngbe 0000:0c:00.3: Failed to allocate MSI-X interrupts. Err: -28,Failed to allocate MSI-X interrupts. Err: -28,Failed to allocate MSI-X,N/A,"MSI（Message Signaled Interrupts）,MSI是设备端通过向Host发MSG的方式产生IRQ
+request,在送达Host/PCI桥之前它和普通的Memory Write 并没有区别，Host收到以后再将该Memory
+Write转化成Interrupt送到各个CPU，由于龙芯不支持该中断，导致出现此报错。",,,,,,,,,,,,,,,,,,,,
+202,fio,LX平台,N/A,sendmail.service,sugon-PC sm-mta[3106]: gethostbyaddr(10.2.38.128) failed: 1,gethostbyaddr(10.2.38.128) failed: 1,N/A,gethostbyaddr(10.2.38.128) failed: 1,"可先去判断是否为sendmail.service出现异常所导致；尝试修改/etc/mail/sendmail.cf中的：0 DontProbeInterfaces=False改为True。然后重启服务（systemctl restart
+sendmail.service）,然后查看服务（systemctl status sendmail.service）.",,,,,,,,,,,,,,,,,,,,
+203,fio,LX平台,N/A,VPD,vmunix: [59115.426478] lpfc 0000:0b:00.1: VPD access failed.  This is likely a firmware bug on this device.  Contact the card vendor for a firmware update,VPD access failed,N/A,VPD access failed,挂在此总线的设备进行fireware升级，升级后查看是否还会有此类报错,,,,,,,,,,,,,,,,,,,,
+204,reboot,LX平台,网讯网卡,xtbge,vmunix: [  145.609541] txgbe: probe of 0000:0a:00.0 failed with error -119,probe of 0000:0a:00.0 failed with error -119,N/A,probe of 0000:0a:00.0 failed with error -119,网讯网卡无法更新成功新版驱动driver和FW，建议将降低一版driver和FW，重新编译，reboot之后查看是否还会出现此问题,,,,,,,,,,,,,,,,,,,,
+205,reboot,LX平台,N/A,system switcher,deepin-deepinid-daemon[3891]: ^[[33m[WAR] modules.go:120:^[[0m [Modules] Failed to load system switcher: open /var/lib/deepin-sync-daemon/switcher.json: no such file or directory,Failed to load system switcher,Failed to load system switcher,N/A,"1.系统自带服务
+2./var/lib:程序本身执行的过程中需要使用到的数据文件放置的目录，无法找到此文件或文件夹，致此无法加载此目录下的切换器",,,,,,,,,,,,,,,,,,,,
+206,reboot,LX平台,N/A,dock_manage,"dock_manager_xevent.go:154: x.Error: 3 (BadWindow), sequence: 55, resource id: 8388622, major code: 2 (ChangeWindowAttributes), minor code: 0","x.Error: 3 (BadWindow), sequence: 55",N/A,"x.Error: 3 (BadWindow), sequence: 55, resource id: 8388622,","X Window的属性的ID就是Atom.而BadAtom(invalid Atom
+parameter)就是在修改某一个window属性的时候出错了，属性是命名的类型化数据的集合。窗口系统有一组预定义的属性（例如，窗口的名称、大小提示等），用户可以定义任何其他任意信息并将其与windows关联起来。每个属性都有一个名称，它是一个ISO拉丁语-1字符串。对于每个命名属性，一个唯一标识符（atom）与之关联。属性也有一个类型，例如字符串或整数。这些类型也用原子表示，因此可以定义任意新类型。只有一种类型的数据可以与单个属性名相关联。客户端可以存储和检索与windows关联的属性。出于效率的考虑，使用原子而不是字符串。XInternAtom（）可用于获取属性名称的原子。
+属性也以几种可能的格式之一存储。X服务器可以将信息存储为8位、16位或32位。这允许X服务器按照客户机期望的字节顺序显示数据。",,,,,,,,,,,,,,,,,,,,
+207,FIO,LX平台,N/A,fcoemon,fcoemon: Failed write req D len 1,"fcoemon,Failed write req",N/A,fcoemon: Failed write req D len 1,"fcoe服务引起，可尝试禁用相关服务之后不再提示。
+Chkconfig fcoe off
+Chkconfig fcoe-target off
+Service fcoe stop
+Service fcoe-target stop",,,,,,,,,,,,,,,,,,,,
+208,Switch stress,LX平台,usb,N/A,"usb 2-2: Failed to suspend device, error -32","Failed to suspend device, error -32",N/A,"usb 2-2: Failed to suspend device, error -32","1、先判断是否为键盘单体问题
+2、更换键盘后，如果复现，可以反馈给BIOS，查看USB 寄存器的配置是否合理",,,,,,,,,,,,,,,,,,,,
+209,ltp,LX平台,hub,N/A,hub 2-2:1.0: hub_ext_port_status failed (err = -71),hub_ext_port_status failed (err = -71),N/A,hub 2-2:1.0: hub_ext_port_status failed (err = -71),"1、先判断是否为键盘单体问题
+2、更换键盘后，如果复现，可以反馈给BIOS，查看USB 寄存器的配置是否合理",,,,,,,,,,,,,,,,,,,,
+210,reboot,LX平台,网讯网卡,NA,vmunix: [   91.308250] ngbe 0000:0c:00.0: Failed to allocate MSI-X interrupts. Err: -28,ngbe 0000:0c:00.0: Failed to allocate MSI-X interrupts. Err: -28,Failed to allocate MSI-X interrupts. Err: -28,N/A,"MSI（Message Signaled Interrupts）,MSI是设备端通过向Host发MSG的方式产生IRQ
+request,在送达Host/PCI桥之前它和普通的Memory Write 并没有区别，Host收到以后再将该Memory
+Write转化成Interrupt送到各个CPU，由于龙芯不支持该中断，导致出现此报错。",,,,,,,,,,,,,,,,,,,,
+211,reboot,LX平台,NA,systemd,"vmunix: [   90.367554] systemd[1]: Failed to bump fs.file-max, ignoring: Invalid argument","Failed to bump fs.file-max, ignoring: Invalid argument",NA,"systemd[1]: Failed to bump fs.file-max, ignoring: Invalid argument","这是个目前已知问题，是由systemd报出的错误，会出现文件描述符不够用的错误
+https://forum.proxmox.com/threads/pve-6-0-8-failed-to-bump-fs-file-max.59071/",,,,,,,,,,,,,,,,,,,,
+212,reboot,LX平台,NA,daemon,dbus-daemon[3142]: [session uid=1000 pid=3142] Activated service 'org.freedesktop.Notifications' failed: Process,Activated service 'org.freedesktop.Notifications' failed: ,NA,Activated service 'org.freedesktop.Notifications' failed: Process ,激活服务失败,,,,,,,,,,,,,,,,,,,,
+213,reboot,LX平台,NA,network,"daemon/network[3261]: proxychains.go:86: load proxychains config failed: open
+/home/sugon/.config/deepin/proxychains.json: no such file or directory",daemon/network[3261]: proxychains.go:86: load proxychains config failed,NA,load proxychains config fail,ProxyChains遵循GNU协议的一款适用于linux系统的网络代理设置工具，在重启的过程中网络管理加载配置失败,,,,,,,,,,,,,,,,,,,,
+214,reboot,LX平台,NA,startmanager,"startdde[3130]: startmanager.go:254: launch failed: reserved character '\'' is not be
+quoted",startmanager.go:254: launch failed,NA,startmanager.go:254: launch failed: reserved character '\'' is not be quoted,启动管理器启动失败：\''不能被引用,,,,,,,,,,,,,,,,,,,,
+215,reboot,LX平台,NA,bluetooth,daemon/bluetooth[3261]: agent.go:245: failed to register agent: Failed to activate service 'org.bluez': timed out (service_start_timeout=25000ms),failed to register agent: Failed to activate service,NA,"agent.go:245: failed to register agent: Failed to activate service 'org.bluez': timed out
+(service_start_timeout=25000ms)",机器在激活蓝牙设备出现超时,,,,,,,,,,,,,,,,,,,,
+216,reboot,LX平台,NA,usb,vmunix: [18515.930486] usbhid: probe of 5-1:1.2 failed with error -145,probe of 5-1:1.2 failed with error -145,NA,usbhid: probe of 5-1:1.2 failed with error -145,"1、先判断是否为键盘单体问题
+2、更换键盘后，如果还浮现的话，是否可以反馈给BIOS，查看USB 寄存器的配置是否合理",,,,,,,,,,,,,,,,,,,,
+217,DC,LX平台,NA,kernel loading,unhandled kernel unaligned access,unhandled kernel unaligned access,NA,unhandled kernel unaligned access,"1、加载OS时出现hang机，之前的BIOS未出现，可能与BIOS有关
+2、查看串口log发现内核加载时出现“unhandled kernel unaligned access”导致系统crash
+3、出现unhandled kernel unaligned access ，是BIOS内存参数不稳定导致的，目前未复现现象，还需继续分析",,,,,,,,,,,,,,,,,,,,
+218,LTP,LX平台,NA,N/A,"sugon-PC kernel: print_req_error: I/O error, dev loop0, sector 0","print_req_error: I/O error, dev loop0, sector 0",NA,"sugon-PC kernel: print_req_error: I/O error, dev loop0, sector 0","由于没有软驱，所以直接禁止这个服务，等待进入系统后使用命令systemctl disable floppy.service, 重启即可。
+如果没有作用，启动时进入ＢＩＯＳ，在ｂｏｏｔ中将ｈａｒｄ　ｄｒｉｖｅｒ移到第一个重启。",,,,,,,,,,,,,,,,,,,,
+219,LTP,LX平台,NA,N/A,error: Could not connect: Socket I/O timed out,Could not connect: Socket I/O timed out,NA,error: Could not connect: Socket I/O timed out,time out判断为是系统自动同步升级软件源信息的网络请求，url地址网络不通或者错误导致，与平台无关，不影响系统运行，已在SP1版解决,,,,,,,,,,,,,,,,,,,,
+220,DC,LX平台,N/A,dde,"Aug 17 11:44:40 sugon-PC com.deepin.dde.Dock[3257]: [Warning] <> QXcbConnection: XCB error: 5 (BadAtom), sequence: 458, resource id: 0, major code: 20 (GetProperty), minor code: 0","XCB error: 5 (BadAtom),",NA,"XCB error: 5 (BadAtom),","X Window的属性的ID就是Atom.而BadAtom(invalid Atom
+parameter)就是在修改某一个window属性的时候出错了，属性是命名的类型化数据的集合。窗口系统有一组预定义的属性（例如，窗口的名称、大小提示等），用户可以定义任何其他任意信息并将其与windows关联起来。每个属性都有一个名称，它是一个ISO拉丁语-1字符串。对于每个命名属性，一个唯一标识符（atom）与之关联。属性也有一个类型，例如字符串或整数。这些类型也用原子表示，因此可以定义任意新类型。只有一种类型的数据可以与单个属性名相关联。客户端可以存储和检索与windows关联的属性。出于效率的考虑，使用原子而不是字符串。XInternAtom（）可用于获取属性名称的原子。
+属性也以几种可能的格式之一存储。X服务器可以将信息存储为8位、16位或32位。这允许X服务器按照客户机期望的字节顺序显示数据。",,,,,,,,,,,,,,,,,,,,
+221,DC,LX平台,N/A,gssproxy,gssproxy: Error when reading config directory: File /etc/gssproxy/gssproxy.conf did not match provided patterns. Skipping.,gssproxy: Error when reading config directory,gssproxy: Error when reading config directory,NA,"gssproxy配置通常位于/etc/gssproxy中。在大多数系统上，这个目录已经包含了几个文件，通常可以忽略这些文件
+https://github.com/gssapi/gssproxy/tree/main/docs",,,,,,,,,,,,,,,,,,,,
+222,DC,LX平台,N/A,ALSA,ALSA lib conf.c:4568:(_snd_config_evaluate) function snd_func_card_driver returned error: No such file or directory,function snd_func_card_driver returned error,NA,returned error: No such file or directory,"1.在执行configure的时候 --with-alsa-devdir=/dev/snd 这个选项需要pcm设备的位置来定，否则编译出来的库会出现找不到配置文件的问题
+2.修改 alsa.conf 配置文件中的defaults.pcm.ipc_gid root选项，将其改为root",,,,,,,,,,,,,,,,,,,,
+223,DC,LX平台,N/A,ALSA,com.deepin.api.SoundThemePlayer[2072]: ALSA lib conf.c:4568:(_snd_config_evaluate) function snd_func_card_driver returned error: No such file or directory,error: No such file or directory,NA,returned error: No such file or directory,"1.在执行configure的时候 --with-alsa-devdir=/dev/snd 这个选项需要pcm设备的位置来定，否则编译出来的库会出现找不到配置文件的问题
+2.修改 alsa.conf 配置文件中的defaults.pcm.ipc_gid root选项，将其改为root",,,,,,,,,,,,,,,,,,,,
+224,,LX平台,N/A,邮箱,Fail to start Mailman Master Queue Runner.,Fail to start Mailman Master Queue Runner.,“Failed to start Mailman”,NA,无法启动邮件管理器主队列运行器，可尝试重置邮箱,,,,,,,,,,,,,,,,,,,,
+225,reboot,FT平台,N/A,N/A,### dt-test ### start of unittest - you will see error messages,start of unittest - you will see error messages,start of unittest - you will see error messages,N/A,提示信息，可忽略,,,,,,,,,,,,,,,,,,,,
+226,reboot,FT平台,硬盘,N/A,EXT4-fs (sdb2): re-mounted. Opts: errors=remount-ro,re-mounted. Opts: errors=remount-ro,EXT4-fs (sdb2): re-mounted. Opts: errors=remount-ro,N/A,"不是错误，可以忽略。只有根分区才会被提示这个信息
+
+It's not an error, it just tells you that the partition /dev/sda1 has been remounted with the mount option errors=remount-ro.",,,,,,,,,,,,,,,,,,,,
+227,reboot,FT平台,N/A,autofs4 module,systemd[1]: Failed to insert module 'autofs4': 没有那个文件或目录,Failed to insert module 'autofs4',N/A,Failed to insert module 'autofs4',"
+This is OS known issue, at boot time the system fails to load the autofs4 module, and the following errors are logged.
+systemd[1]: Failed to insert module 'autofs4
+升级内核可以解决
+参考链接：https://support.huawei.com/enterprise/my/doc/EDOC1000111852/db12f46/what-do-i-do-if-failed-to-insert-module-autofs4--is-displayed-after-a-dmesg-command-is-executed",,,,,,,,,,,,,,,,,,,,
+228,reboot,FT平台,N/A,PulseAudio服务,pulseaudio[1887]: [pulseaudio] client-conf-x11.c: xcb_connection_has_error() 返回真,[pulseaudio] client-conf-x11.c: xcb_connection_has_error(),pulseaudio] client-conf-x11.c: xcb_connection_has_error,N/A,"在退出图形界面的时候会出现此error,可以使用该方法进行尝试：这个工具可以尝试：https://www.jianshu.com/p/0657e268240a
+https://freedesktop.org/software/pulseaudio/paprefs/",,,,,,,,,,,,,,,,,,,,
+229,SAT,FT平台,网卡,N/A,device (enaftgm1i0): Activation: failed for connection '有线连接 13',device (enaftgm1i0): Activation: failed for connection '有线连接 13',device (enaftgm1i0): Activation: failed for connection '有线连接 13',N/A,"未连接网线，出现连接失败提示
+1.先确认网络具体设备
+2.确认网络连接状态",,,,,,,,,,,,,,,,,,,,
+230,reboot,FT平台,USB,N/A,"usb 1-3: device not accepting address 3, error -71","usb 1-3: device not accepting address 3, error -71",N/A,"usb 1-3: device not accepting address 3, error -71",可能与BIOS中对usb的设置有关，这时usb设备没有地址,,,,,,,,,,,,,,,,,,,,
+231,reboot,FT平台,N/A,net-snmp,snmpd[2057]: error finding row index in _ifXTable_container_row_restore,snmpd[2057]: error finding row index in _ifXTable_container_row_restore,N/A,snmpd[2057]: error finding row index in _ifXTable_container_row_restore,"Prior to this update, snmpd reported 'snmpd: error finding row index in
+_ifXTable_container_row_restore' in system log when the snmpd was started and
+did not find a network interface, which was present during last snmpd
+shutdown. This happened usually on systems, which dynamically create and
+remove network interfaces on demand, like virtual hosts or PPP servers. In
+this update, this message was removed and it should not appear in system
+log.参考：https://bugzilla.redhat.com/show_bug.cgi?id=788954",,,,,,,,,,,,,,,,,,,,
+232,reboot,FT平台,N/A,VirCPU,error : virCPUGetHost:457 : 连接驱动器不支持这个功能：cannot detect host CPU model for aarch64 architecture,error : virCPUGetHost:457 : 连接驱动器不支持这个功能：cannot detect host CPU model for aarch64 architecture,N/A,"error : virCPUGetHost:457 : 连接驱动器不支持这个功能：cannot detect host CPU model for aarch64
+architecture",与OS和虚拟化功能相关,,,,,,,,,,,,,,,,,,,,
+233,reboot,FT平台,N/A,APPArmor,Failed to start LSB: AppArmor initialization.,Failed to start LSB: AppArmor initialization.,N/A,Failed to start LSB: AppArmor initialization.,"AppArmor not available as kernel LSM.
+可能与kernel有关
+AppArmor是一个高效和易于使用的Linux系统安全应用程序。
+jessie的apparmor解析器似乎无法处理最新的配置文件，也许它会在上游修复，所以新的更新应该会自动解决这个问题。
+也许还可以编辑/etc/apparmor.d/改变配置文件thunderbird@{thunderbird_可执行文件{/usr/lib/thunderbird/thunderbird{
+然后重新启动apparmor：
+sudo服务设备重启",,,,,,,,,,,,,,,,,,,,
+234,reboot,FT平台,N/A,APPArmor,apparmor.service: Unit entered failed state.,apparmor.service: Unit entered failed state.,N/A,apparmor.service: Unit entered failed state.,"AppArmor not available as kernel LSM.
+可能与kernel有关
+AppArmor是一个高效和易于使用的Linux系统安全应用程序。
+jessie的apparmor解析器似乎无法处理最新的配置文件，也许它会在上游修复，所以新的更新应该会自动解决这个问题。
+也许还可以编辑/etc/apparmor.d/改变配置文件thunderbird@{thunderbird_可执行文件{/usr/lib/thunderbird/thunderbird{
+然后重新启动apparmor：
+sudo服务设备重启",,,,,,,,,,,,,,,,,,,,
+235,reboot,FT平台,N/A,APPArmor,apparmor.service: Failed with result 'exit-code'.,apparmor.service: Failed with result 'exit-code'.,N/A,apparmor.service: Failed with result 'exit-code'.,"AppArmor not available as kernel LSM.
+可能与kernel有关
+AppArmor是一个高效和易于使用的Linux系统安全应用程序。
+jessie的apparmor解析器似乎无法处理最新的配置文件，也许它会在上游修复，所以新的更新应该会自动解决这个问题。
+也许还可以编辑/etc/apparmor.d/改变配置文件thunderbird@{thunderbird_可执行文件{/usr/lib/thunderbird/thunderbird{
+然后重新启动apparmor：
+sudo服务设备重启",,,,,,,,,,,,,,,,,,,,
+236,reboot,FT平台,N/A,Networj Manager,nm_device_get_device_type: assertion 'NM_IS_DEVICE (self)' failed,nm_device_get_device_type: assertion 'NM_IS_DEVICE (self)' failed,N/A,nm_device_get_device_type: assertion 'NM_IS_DEVICE (self)' failed,"系统版本或Network Manager版本过低导致，升级后可解决
+参考链接：https://bugs.launchpad.net/network-manager/+bug/1568560",,,,,,,,,,,,,,,,,,,,
+237,reboot,FT平台,N/A,udev,"notify_add_watch(9, /dev/sdb1, 10) failed: No such file or directory",notify_add_watch failed: No such file or directory,N/A,"notify_add_watch(9, /dev/sdb1, 10) failed: No such file or directory","可能与LVM分区有关，Ubuntu、Debian已知bug，目前暂未解决
+参考链接：https://bugs.launchpad.net/ubuntu/+source/udev/+bug/581566",,,,,,,,,,,,,,,,,,,,
+238,reboot,FT平台,N/A,dnsmasq,failed to access /etc/resolv.conf: No such file or directory,failed to access /etc/resolv.conf: No such file or directory,N/A,failed to access /etc/resolv.conf: No such file or directory,"dnsamasq提供 DNS 缓存和 DHCP 服务功能。作为域名解析服务器(DNS)，dnsmasq可以通过缓存 DNS
+请求来提高对访问过的网址的连接速度,resolv.conf文件是写域名信息的。无法分配地址导致，但是系统下存在此文件。",,,,,,,,,,,,,,,,,,,,
+239,LTP,FT平台,NA,QT,bamfdaemon[1334]: Got an X error: BadWindow (invalid Window parameter),Got an X error: BadWindow (invalid Window parameter),NA,X error: BadWindow,"窗口管理器出错，图形界面出现崩溃现象，xshell可以正常连接。
+https://obsproject.com/mantis/view.php?id=389",,,,,,,,,,,,,,,,,,,,
+240,LTP,FT平台,NA,X Windows,"com.deepin.Manual.Open[980]: [Warning] <> QXcbConnection: XCB error: 5 (BadAtom), sequence: 467, resource id: 0, major code: 20 (GetProperty), minor code: 0",XCB error  (BadAtom),NA,BadAtom,"X Window的属性的ID就是Atom.而BadAtom(invalid Atom
+parameter)就是在修改某一个window属性的时候出错了，属性是命名的类型化数据的集合。窗口系统有一组预定义的属性（例如，窗口的名称、大小提示等），用户可以定义任何其他任意信息并将其与windows关联起来。每个属性都有一个名称，它是一个ISO拉丁语-1字符串。对于每个命名属性，一个唯一标识符（atom）与之关联。属性也有一个类型，例如字符串或整数。这些类型也用原子表示，因此可以定义任意新类型。只有一种类型的数据可以与单个属性名相关联。客户端可以存储和检索与windows关联的属性。出于效率的考虑，使用原子而不是字符串。XInternAtom（）可用于获取属性名称的原子。
+属性也以几种可能的格式之一存储。X服务器可以将信息存储为8位、16位或32位。这允许X服务器按照客户机期望的字节顺序显示数据。",,,,,,,,,,,,,,,,,,,,
+241,LTP,FT平台,NA,NA,sz[1671]: [root] ZMODEM/grub.cfg: error occured,sz [root] ZMODEM/grub.cfg: error occured,sz: ZMODEM/grub.cfg: error occured,NA,Zmodem可以在Windows和Linux之间进行文件传输，此报错应该是无安装lrzsz工具的情况下，保存数据，出现error，可忽略,,,,,,,,,,,,,,,,,,,,
+242,LTP,FT平台,NA,NA,"print_req_error: I/O error, dev loop0, sector 0","print_req_error: I/O error, dev loop0, sector 0",NA,磁盘扇区错误,"1、更换或者调换报错位置硬盘进行复测
+2、使用希捷硬盘进行复测中无出险此报错
+结论：初步定位与某款HDD类型有关",,,,,,,,,,,,,,,,,,,,
+243,LTP,FT平台,U盘,udisks,"udisksd[648]: udisks_mount_get_mount_path: assertion 'mount->type ==
+UDISKS_MOUNT_TYPE_FILESYSTEM' failed",udisksd udisks_mount_get_mount_path: assertion 'mount->type == UDISKS_MOUNT_TYPE_FILESYSTEM' failed,NA,udisksd[648]: udisks_mount_get_mount_path: assertion 'mount->type == UDISKS_MOUNT_TYPE_FILESYSTEM' failed,U盘的文件系统格式错误，系统无法挂载，,,,,,,,,,,,,,,,,,,,,
+244,reboot,FT平台,NA,gnome-terminal,gnome-terminal-[1729]: g_value_set_boxed: assertion 'G_VALUE_HOLDS_BOXED (value)' failed,gnome-terminal g_value_set_boxed: assertion 'G_VALUE_HOLDS_BOXED (value)' failed,gnome-terminal-[1729]: g_value_set_boxed: assertion 'G_VALUE_HOLDS_BOXED (value)' failed,NA,"在图形界面下去调用G_VALUE_HOLDS_BOXED 这个函数失败,初步推断是OS层面中图形界面的问题",,,,,,,,,,,,,,,,,,,,
+245,reboot,FT平台,NA,bamfdaemon,bamfdaemon[1476]: g_value_set_boxed: assertion 'G_VALUE_HOLDS_BOXED (value)' failed,bamfdaemon g_value_set_boxed: assertion 'G_VALUE_HOLDS_BOXED (value)' failed,bamfdaemon[1476]: g_value_set_boxed: assertion 'G_VALUE_HOLDS_BOXED (value)' failed,NA,重启的过程中调用G_VALUE_HOLDS_BOXE失败，重启过程中调用函数失败,,,,,,,,,,,,,,,,,,,,
+246,reboot,FT平台,NA,udisksd,udisksd[663]: Failed to load the 'mdraid' libblockdev plugin,udisksd[663]: Failed to load the 'mdraid' libblockdev plugin,NA,udisksd[663]: Failed to load the 'mdraid' libblockdev plugin,udisksd无法加载bblockdev 插件，初步判断是系统的udisksd的服务没起来导致无法加载插件,,,,,,,,,,,,,,,,,,,,
+247,FIO,FT平台,NA,NCQ技术,ata3.00: NCQ disabled due to excessive errors,NCQ disabled due to excessive errors,NA,NCQ disabled due to excessive errors,"1、更换或者调换报错位置硬盘进行复测
+2、目前是在东芝硬盘中发现此问题
+3、建议更换同款硬盘进行查看，是否跟硬盘单体有关或者同款硬盘均有问题",,,,,,,,,,,,,,,,,,,,
+248,FIO,FT平台,NA,Light Display Manager,first-boot-hostname lightdm[657]: Could not enumerate user data directory /var/lib/lightdm/data: Error opening directory,lightdm：Could not enumerate user data directory,lightdm：Could not enumerate user data directory,NA,"Light Display Manager，是一个全新的、轻量的Linux桌面的桌面显示管理器，负责启动 X servers，用户会话和欢迎界面
+不能调用lightdm的数据，无法找到此文件夹",,,,,,,,,,,,,,,,,,,,
+249,FIO,FT平台,NA,X Window,"sugon-PC org.kde.kglobalaccel[981]: qt.qpa.xcb: QXcbConnection: XCB error: 5
+(BadAtom), sequence: 709, resource id: 0, major code: 20 (GetProperty), minor
+code: 0","sugon-PC org.kde.kglobalaccel[981]: qt.qpa.xcb: QXcbConnection: XCB error: 5
+(BadAtom)",NA,"sugon-PC org.kde.kglobalaccel[981]: qt.qpa.xcb: QXcbConnection: XCB error: 5 (BadAtom), sequence: 709, resource id: 0, major code: 20
+(GetProperty), minor code: 0","X Window的属性的ID就是Atom.而BadAtom(invalid Atom
+parameter)就是在修改某一个window属性的时候出错了，属性是命名的类型化数据的集合。窗口系统有一组预定义的属性（例如，窗口的名称、大小提示等），用户可以定义任何其他任意信息并将其与windows关联起来。每个属性都有一个名称，它是一个ISO拉丁语-1字符串。对于每个命名属性，一个唯一标识符（atom）与之关联。属性也有一个类型，例如字符串或整数。这些类型也用原子表示，因此可以定义任意新类型。只有一种类型的数据可以与单个属性名相关联。客户端可以存储和检索与windows关联的属性。出于效率的考虑，使用原子而不是字符串。XInternAtom（）可用于获取属性名称的原子。
+属性也以几种可能的格式之一存储。X服务器可以将信息存储为8位、16位或32位。这允许X服务器按照客户机期望的字节顺序显示数据。",,,,,,,,,,,,,,,,,,,,
+250,reboot,FT平台,NA,X server,"XIO:  fatal IO error 11 (Resource temporarily unavailable) on X server "":0""",XIO: fatal IO error 11 (Resource temporarily unavailable) on X server ,NA,"fatal IO error 11 (Resource temporarily unavailable) on X server "":0""","资源不可用问题，导致这个问题的根源可能有：
+
+1、一个程序中的2个线程互相抢占GUI资源。
+
+2、一个线程中连续次数访问资源，以致cpu响应繁忙",,,,,,,,,,,,,,,,,,,,
+251,reboot,FT平台,NA,X server,bamfdaemon[1182]: bamfdaemon: Fatal IO error 11 (资源暂时不可用) on X server :0.,Fatal IO error on X server ,NA,Fatal IO error 11 (资源暂时不可用) on X server :0.,"资源不可用问题，导致这个问题的根源可能有：
+
+1、一个程序中的2个线程互相抢占GUI资源。
+
+2、一个线程中连续次数访问资源，以致cpu响应繁忙
+从日志上分析是XIO与bamfdaemon，抢占资源",,,,,,,,,,,,,,,,,,,,
+252,reboot,FT平台,NA,X server,org.kde.kglobalaccel[974]: The X11 connection broke (error 1). Did the X11 server die?,The X11 connection broke (error 1). Did the X11 server die?,NA,X11 server die,"重启的过程中X11的链接有问题，导致X11 server 挂死
+https://bugs.archlinux.org/task/57080",,,,,,,,,,,,,,,,,,,,
+253,FULL LOAD,FT平台,NA,usb,"usb 2-1.1: device descriptor read/8, error -110","usb: device descriptor read/8, error -110",NA,"usb 2-1.1: device descriptor read/8, error -110",主机USB端口为USB设备供电，如果主机上的USB端口未发送足够的功率（例如，主机上的USB 1.1和设备上所需的USB 2.0），则该设备将无法运行；-110错误可能表示协议故障，电源问题或IO错误之一，但通常这些问题是与电源有关的问题。,,,,,,,,,,,,,,,,,,,,
+254,reboot,FT平台,GPIO,N/A,gpio-dwapd FTGP0001:00:Failed to attach ACPI GPIO,gpio-dwapd FTGP0001:00:Failed to attach ACPI GPIO,N/A,gpio-dwapd FTGP0001:00:Failed to attach ACPI GPIO,"1、分析FT-2000/4芯片的GPIO在ACPI里的描述和x86那种特别标准的ACPI有差异造成的。FT-2000/4芯片的GPIO ACPI控制器节点分为2组，每组内又有2个小组现在的acpi驱动不支持。
+2、OS与飞腾双方均确认改报错不影响功能的使用",,,,,,,,,,,,,,,,,,,,
+255,reboot,FT平台,it8528,N/A,ft_czc_laptop_init: init it8528 fail,ft_czc_laptop_init: init it8528 fail,N/A,ft_czc_laptop_init: init it8528 fail,"1、it8528为英国ITE公司的EC芯片。目前龙门山主板上未使用该芯片
+2、uos镜像为了兼容其他平台设备，会判断是否有ec芯片。没有对应芯片就不会走相关代码，不影响设备功能。该报错只是一个提示级别的打印，非ERROR报错，可忽略",,,,,,,,,,,,,,,,,,,,
+256,reboot,FT平台,N/A,UVD,"[ 19.673721] [drm:uvd_v1_0_start [radeon]] *ERROR* UVD not responding, giving up!!!","*ERROR* UVD not responding, trying to reset the VCPU!!!",N/A,"*ERROR* UVD not responding, trying to reset the VCPU!!!","1、飞腾反馈平台不支持UVD技术
+2、BLD 显卡（C2400232 ）在SP1的UOS系统下更新1710内核，无出现UVD 报错；
+3、升级世宁达最新给的Vbios：R7340_H_1G_ARJ&MJR_20200410(1)，未复现UVD报错
+后续继续观察",,,,,,,,,,,,,,,,,,,,
+257,linpack,FT平台,N/A,gpg-agent,Mar 24 06:25:02 s5 systemd[24565]: gpgconf: fatal error (exit status 1),gpgconf: fatal error，General error,N/A,gpgconf: fatal error，General error,"此报错无害
+脚本中有类似sysstat 套件 是系统监控的软件，定时监控系统的信息，这个服务脚本命令涉及到gpg的调用，gpg读取脚本运行用户的环境HOME变量时，HOME变量不存在,导致这个错误
+
+每个用户登陆后都有自己的HOME目录，目录保存在变量$HOME中，日志中分析出cron定时任务脚本命令以用户id是65534的nobody的用户身份运行 nobody是没有它自己真实的用户目录的，所以读取配置文件会报错，gpg-agent会启动失败
+有疑问可以查看gpg的官网:https://dev.gnupg.org/T4866 [^]",,,,,,,,,,,,,,,,,,,,
+258,LTP,FT平台,N/A,bamfdamon,Xerror;Badwindow,"Xerror,Badwindow",N/A,Xerror;Badwindow,此报错是bamfdamon软件报出，bamfdamon是个开源软件，对系统无害,,,,,,,,,,,,,,,,,,,,
+259,reboot,X86,显卡,N/A,"
+[ 1.722561] [Hardware Error]: aer_uncor_status: 0x00000000, aer_uncor_mask: 0x04400000
+",[Hardware Error]: aer_uncor_status,N/A,[Hardware Error]: aer_uncor_status,"报错对应pcie slot1，即显卡位置报错（GT710显卡）,升级显卡驱动，可以解决hardware报错",,,,,,,,,,,,,,,,,,,,
+260,S4,X86,显卡驱动,N/A,[ 7.114453] r8169 0000:02:00.0: Direct firmware load for rtl_nic/rtl8168h-2.fw failed with error -2,r8169 0000:02:00.0: Direct firmware load for rtl_nic/rtl8168h-2.fw failed with error -2,N/A,r8169 0000:02:00.0: Direct firmware load for rtl_nic/rtl8168h-2.fw failed with error -2,使用amdgpu驱动导致，解决方案更换驱动,,,,,,,,,,,,,,,,,,,,
+261,FIO,X86,硬件,N/A,"[110948.131288] pcieport 0000:00:03.3: PCIe Bus Error: severity=Corrected, type=Data Link Layer,",PCIE bus Error: severity Corrected type Data Link Layer,N/A,PCIE bus error,海光CPU与EJ188H的适配问题，FIO产生了bad dllp 错误，该错误原因是发生了lcrc错误。从抓取的trace来看，看到有EP端报的crc错误，而lcrc 校验功能与数据来源对错无关，属于设备自己的行为，根据EJ188原厂反馈，该报错不会影响到数据的传输速率和稳定性，bios可导入EJ188H 数据链路层CE的屏蔽方案,,,,,,,,,,,,,,,,,,,,
